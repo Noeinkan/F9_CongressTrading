@@ -23,18 +23,30 @@ class PeriodParams:
 
 
 LOOKBACK_DESCRIPTION = (
-    "Lookback window: a number of calendar years ('1', '2', …), a rolling number "
-    "of months with an 'm' suffix ('3m', '6m'), or '0' / 'all' / omit for all time."
+    "Lookback window ending today: rolling months ('3m', '6m') or years ('1y' = the "
+    "last 12 months, '2y', …), 'ytd' for since January 1st, a bare number for whole "
+    "calendar years ('1', '2', … — older clients), or '0' / 'all' / omit for all time."
 )
+
+_MAX_MONTHS = 120
 
 
 def parse_lookback(raw: str | None) -> tuple[int | None, int | None]:
-    """Split a ``lookback`` token into ``(years, months)``; both None = all time."""
+    """Split a ``lookback`` token into ``(calendar_years, rolling_months)``.
+
+    Both None means all time. ``ytd`` is one calendar year, the same window a
+    bare ``1`` always meant; ``Ny`` is ``N * 12`` rolling months.
+    """
     token = (raw or "").strip().casefold()
     if token in ("", "0", "all"):
         return None, None
-    if token.endswith("m") and token[:-1].isdigit() and 1 <= int(token[:-1]) <= 120:
-        return None, int(token[:-1])
+    if token == "ytd":
+        return 1, None
+    unit, count = token[-1:], token[:-1]
+    if unit in ("m", "y") and count.isdigit():
+        months = int(count) * (12 if unit == "y" else 1)
+        if 1 <= months <= _MAX_MONTHS:
+            return None, months
     if token.isdigit():
         return int(token), None
     raise HTTPException(status_code=422, detail=f"Invalid lookback '{raw}'. {LOOKBACK_DESCRIPTION}")

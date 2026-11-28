@@ -8,21 +8,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 /**
  * Period choices for the top-bar filter, sent to the API as `?lookback=` as is.
- * Month tokens (`3m`, `6m`) are a rolling window ending today; bare numbers are
- * whole calendar years counted back from this one (`1` = since January 1st).
+ * Every window ends today: `3m` / `6m` and `1y` … `10y` are rolling (1 year =
+ * the last 12 months), `ytd` runs from January 1st of this year.
  */
 export const LOOKBACK_OPTIONS = [
   { value: "3m", label: "3 months" },
   { value: "6m", label: "6 months" },
-  { value: "1", label: "1 year" },
-  { value: "2", label: "2 years" },
-  { value: "3", label: "3 years" },
-  { value: "5", label: "5 years" },
-  { value: "10", label: "10 years" },
+  { value: "ytd", label: "YTD" },
+  { value: "1y", label: "1 year" },
+  { value: "2y", label: "2 years" },
+  { value: "3y", label: "3 years" },
+  { value: "5y", label: "5 years" },
+  { value: "10y", label: "10 years" },
   { value: null, label: "All time" },
 ] as const;
 
@@ -32,7 +33,7 @@ export type LookbackValue = string | null;
 export const QUARTER_VALUES = ["1", "2", "3", "4"] as const;
 export type QuarterValue = (typeof QUARTER_VALUES)[number];
 
-export const DEFAULT_LOOKBACK: LookbackValue = "1";
+export const DEFAULT_LOOKBACK: LookbackValue = "1y";
 export const DEFAULT_QUARTERS: QuarterValue[] = [...QUARTER_VALUES];
 
 const LOOKBACK_TOKENS = new Set<string>(
@@ -77,7 +78,10 @@ export function parseLookbackParam(
   if (raw === null || raw === "") return fallback;
   const token = raw.trim().toLowerCase();
   if (token === "all" || token === "0") return null;
-  return LOOKBACK_TOKENS.has(token) ? token : fallback;
+  if (LOOKBACK_TOKENS.has(token)) return token;
+  // Links from before the YTD option carried bare year counts ("2" = 2 years).
+  if (/^\d+$/.test(token) && LOOKBACK_TOKENS.has(`${token}y`)) return `${token}y`;
+  return fallback;
 }
 
 /** Parse `?quarters=` — missing → fallback; comma-separated 1–4. */
@@ -128,7 +132,9 @@ export function FilterProvider({
   initialLookback = DEFAULT_LOOKBACK,
   initialQuarters = DEFAULT_QUARTERS,
 }: FilterProviderProps) {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
 
   const [lookback, setLookbackState] = useState<LookbackValue>(() =>
     parseLookbackParam(searchParams.get("lookback"), initialLookback),
@@ -147,8 +153,9 @@ export function FilterProvider({
     if (next.toString() === searchParams.toString()) return;
 
     skipNextUrlRead.current = true;
-    setSearchParams(next, { replace: true });
-  }, [lookback, quarters, searchParams, setSearchParams]);
+    // Not setSearchParams: it drops the #anchor, and deep links scroll to one.
+    navigate({ search: `?${next}`, hash }, { replace: true });
+  }, [lookback, quarters, searchParams, hash, navigate]);
 
   // Browser back/forward (or shared links) → sync state from URL.
   useEffect(() => {

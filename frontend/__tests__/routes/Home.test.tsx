@@ -230,7 +230,7 @@ describe("Home route", () => {
     const switcher = within(screen.getByTestId("home-chamber-control"));
     await user.click(switcher.getByRole("radio", { name: "Senate" }));
 
-    const scope = { chamber: "senate", lookback: "2", quarters: "1,2" };
+    const scope = { chamber: "senate", lookback: "2y", quarters: "1,2" };
     expect(useHomeSummary).toHaveBeenLastCalledWith(scope);
     expect(useTickerDrilldown).toHaveBeenLastCalledWith("AAPL", scope);
     expect(useTickerPriceOverlay).toHaveBeenLastCalledWith("AAPL", scope);

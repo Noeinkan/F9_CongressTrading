@@ -1,15 +1,17 @@
 import { Group, Menu, Text } from "@mantine/core";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { DonateButton } from "./DonateButton";
 import { FeedbackButton } from "./FeedbackButton";
 import { PeriodFilter } from "./PeriodFilter";
 import { RefreshControl } from "./RefreshControl";
-import { BackToSibling, SiblingAppsMenu } from "./SiblingApps";
+import { BackToSibling, SiblingAppsMenu, useCurrentTicker, useSiblingApps } from "./SiblingApps";
 import { UserMenu } from "./UserMenu";
 import { useDemoStatus } from "@/api/demo";
-import { useIsMobile } from "@/hooks/useMediaQuery";
+import { siblingLabel, siblingUrl } from "@/config/siblingApps";
+import { useCompactTopBar } from "@/hooks/useMediaQuery";
+import { kofiUrl } from "@/utils/format";
 
 export const NAV_ITEMS = [
   { to: "/", label: "Home" },
@@ -33,12 +35,24 @@ const burgerStyle = {
   lineHeight: 1,
 } as const;
 
-/** Phones have no room for the inline nav, so the pages live in a menu. */
-function MobilePagesMenu({ items }: { items: readonly NavItem[] }) {
+/**
+ * Phones have room for one row: the pages, the sibling apps, Feedback and
+ * Support live in this menu; the bar keeps the time frame, Refresh and account.
+ */
+function MobilePagesMenu({
+  items,
+  onFeedback,
+}: {
+  items: readonly NavItem[];
+  onFeedback: () => void;
+}) {
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const siblings = useSiblingApps();
+  const ticker = useCurrentTicker();
+  const supportUrl = kofiUrl();
   return (
-    <Menu position="bottom-start" shadow="md" width={200}>
+    <Menu position="bottom-start" shadow="md" width={220}>
       <Menu.Target>
         <button
           type="button"
@@ -64,6 +78,38 @@ function MobilePagesMenu({ items }: { items: readonly NavItem[] }) {
             </Menu.Item>
           );
         })}
+        {siblings.length > 0 ? (
+          <>
+            <Menu.Divider />
+            <Menu.Label>{ticker ? `Open ${ticker} in` : "Other apps"}</Menu.Label>
+            {siblings.map((key) => (
+              <Menu.Item
+                key={key}
+                component="a"
+                href={siblingUrl(key, ticker) ?? undefined}
+                data-testid={`mobile-sibling-${key}`}
+              >
+                {siblingLabel(key)}
+              </Menu.Item>
+            ))}
+          </>
+        ) : null}
+        <Menu.Divider />
+        <Menu.Item onClick={onFeedback} data-testid="mobile-feedback">
+          Feedback
+        </Menu.Item>
+        {supportUrl ? (
+          <Menu.Item
+            component="a"
+            href={supportUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            c="orange.8"
+            data-testid="mobile-support"
+          >
+            Support on Ko-fi
+          </Menu.Item>
+        ) : null}
       </Menu.Dropdown>
     </Menu>
   );
@@ -71,17 +117,55 @@ function MobilePagesMenu({ items }: { items: readonly NavItem[] }) {
 
 export function TopBar() {
   const location = useLocation();
-  const isMobile = useIsMobile();
+  const compact = useCompactTopBar();
   const navItems = useVisibleNavItems();
   // The refresh runs the disclosure ingest against the Clerk. The demo serves a
   // frozen snapshot and the API refuses the call anyway, so the control is
   // hidden rather than left to fail under a stranger's click.
   const isDemo = useDemoStatus().data?.enabled ?? false;
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+
+  if (compact) {
+    return (
+      <Group
+        h="100%"
+        px="sm"
+        justify="space-between"
+        wrap="nowrap"
+        gap={6}
+        data-testid="topbar-mobile"
+      >
+        <Group gap={6} wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
+          <MobilePagesMenu items={navItems} onFeedback={() => setFeedbackOpen(true)} />
+          <Text
+            component={Link}
+            to="/"
+            fw={700}
+            fz="md"
+            c="navy.7"
+            truncate
+            style={{ textDecoration: "none", minWidth: 0 }}
+          >
+            Congress Trading
+          </Text>
+        </Group>
+        <Group gap={6} wrap="nowrap">
+          <PeriodFilter />
+          {isDemo ? null : <RefreshControl />}
+          <UserMenu />
+        </Group>
+        <FeedbackButton
+          hideTrigger
+          externalOpen={feedbackOpen}
+          onClose={() => setFeedbackOpen(false)}
+        />
+      </Group>
+    );
+  }
 
   return (
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" gap="sm" className="dashboard-topbar">
       <Group gap="sm" wrap="nowrap">
-        {isMobile ? <MobilePagesMenu items={navItems} /> : null}
         <Text
           component={Link}
           to="/"
@@ -93,17 +177,15 @@ export function TopBar() {
           Congress Trading
         </Text>
       </Group>
-      {!isMobile ? (
-        <Group gap="md" component="nav" aria-label="Dashboard pages">
-          {navItems.map((item) => (
-            <NavLink key={item.to} item={item} active={isActive(location.pathname, item.to)} />
-          ))}
-        </Group>
-      ) : null}
+      <Group gap="md" component="nav" aria-label="Dashboard pages">
+        {navItems.map((item) => (
+          <NavLink key={item.to} item={item} active={isActive(location.pathname, item.to)} />
+        ))}
+      </Group>
       <Group gap="sm" wrap="nowrap">
         <PeriodFilter />
         {isDemo ? null : <RefreshControl />}
-        {!isMobile ? <BackToSibling /> : null}
+        <BackToSibling />
         <SiblingAppsMenu />
         <FeedbackButton />
         <DonateButton />

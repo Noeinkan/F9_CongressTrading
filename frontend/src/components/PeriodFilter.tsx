@@ -1,6 +1,8 @@
 import { Select, Tooltip } from "@mantine/core";
 import { useState } from "react";
 
+import { useIsMobile } from "@/hooks/useMediaQuery";
+
 import { LOOKBACK_OPTIONS, useFilters } from "./FilterContext";
 
 const ALL = "all";
@@ -13,12 +15,13 @@ const DATA = LOOKBACK_OPTIONS.map((opt) => ({ value: opt.value ?? ALL, label: op
  */
 export function PeriodFilter() {
   const { lookback, setLookback } = useFilters();
+  const isMobile = useIsMobile();
   // The tooltip would sit on top of the open option list, so it rests meanwhile.
   const [listOpen, setListOpen] = useState(false);
 
   return (
     <Tooltip
-      label="Time frame for every page. Months count back from today; years count whole calendar years, so 1 year means since January 1st."
+      label="Time frame for every page, counted back from today: 1 year is the last 12 months. YTD runs from January 1st."
       multiline
       w={260}
       openDelay={400}
@@ -27,7 +30,7 @@ export function PeriodFilter() {
       <Select
         aria-label="Time frame"
         size="xs"
-        w={116}
+        w={isMobile ? 100 : 116}
         data={DATA}
         value={lookback ?? ALL}
         onChange={(value) => {

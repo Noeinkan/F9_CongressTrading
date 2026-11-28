@@ -44,8 +44,21 @@ import {
  * outcome, the composed note is rendered back here for copying — see the
  * "note must never vanish" comment in that module.
  */
-export function FeedbackButton() {
-  const [opened, { open, close }] = useDisclosure(false);
+type FeedbackButtonProps = {
+  /** Phones open the dialog from the top-bar menu instead of this button. */
+  hideTrigger?: boolean;
+  /** Open request from outside (the phone menu); cleared through `onClose`. */
+  externalOpen?: boolean;
+  onClose?: () => void;
+};
+
+export function FeedbackButton({ hideTrigger = false, externalOpen = false, onClose }: FeedbackButtonProps = {}) {
+  const [ownOpened, { open, close: closeOwn }] = useDisclosure(false);
+  const opened = ownOpened || externalOpen;
+  const close = () => {
+    closeOwn();
+    onClose?.();
+  };
   const location = useLocation();
   const route = `${location.pathname}${location.search}`;
 
@@ -112,6 +125,8 @@ export function FeedbackButton() {
       <button
         type="button"
         onClick={open}
+        // A CSS display rule would override the hidden attribute.
+        style={hideTrigger ? { display: "none" } : undefined}
         className="feedback-button"
         title="Send feedback to the maintainer"
         aria-label="Send feedback to the maintainer"

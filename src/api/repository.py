@@ -523,10 +523,11 @@ def apply_period_filter(
 def filter_last_months(data: pd.DataFrame, months: int) -> pd.DataFrame:
     """Keep rows traded in the last ``months`` months (a rolling window).
 
-    The window ends today. When it holds no rows at all (a database whose
-    newest trade is older than the window), it ends at the newest trade date
-    instead, the same fallback ``lookback_years`` applies, so a stale local
-    copy shows its latest months rather than a blank page.
+    The window ends today, or at the newest trade when the data stops earlier
+    (a stale local copy), so it shows its latest months rather than a blank
+    page. Ending every window at the same point keeps them nested: 6 months
+    always holds everything 3 months does. With current data the two ends
+    differ only by the disclosure lag.
     """
     if data.empty or "transaction_date" not in data.columns:
         return data
@@ -534,12 +535,8 @@ def filter_last_months(data: pd.DataFrame, months: int) -> pd.DataFrame:
     valid = tx_dates.dropna()
     if valid.empty:
         return data.iloc[0:0].copy()
-    end = pd.Timestamp(date.today())
-    cutoff = end - pd.DateOffset(months=months)
-    mask = tx_dates > cutoff
-    if not mask.any():
-        end = valid.max().normalize()
-        mask = tx_dates > end - pd.DateOffset(months=months)
+    end = min(pd.Timestamp(date.today()), valid.max().normalize())
+    mask = tx_dates > end - pd.DateOffset(months=months)
     return data.loc[mask.fillna(False)].copy()
 
 

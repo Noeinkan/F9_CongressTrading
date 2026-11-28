@@ -1,6 +1,8 @@
 import { AppShell as MantineAppShell } from "@mantine/core";
 import { Outlet, useMatch } from "react-router-dom";
 
+import { useCompactTopBar } from "@/hooks/useMediaQuery";
+
 import { DemoBanner } from "./DemoBanner";
 import { DemoWall } from "./DemoWall";
 import { FilterProvider } from "./FilterContext";
@@ -15,7 +17,10 @@ import { TopBar } from "./TopBar";
 export function SidebarLayout() {
   const home = useMatch("/");
   const members = useMatch("/members");
-  const wrapTopBar = Boolean(home || members);
+  // Below 992px the TopBar collapses to one row with a ☰ menu; only wider
+  // screens wrap the nav onto a second row (Home and Members).
+  const compact = useCompactTopBar();
+  const wrapTopBar = Boolean(home || members) && !compact;
 
   return (
     <FilterProvider>

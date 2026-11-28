@@ -31,7 +31,7 @@ export function useSiblingApps(): SiblingKey[] {
 }
 
 /** The ticker the current page is about, if the URL names one. */
-function useCurrentTicker(): string {
+export function useCurrentTicker(): string {
   const [searchParams] = useSearchParams();
   return (searchParams.get("ticker_override") || searchParams.get("ticker") || "").trim().toUpperCase();
 }

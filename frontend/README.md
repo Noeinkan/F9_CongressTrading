@@ -60,7 +60,7 @@ src/
   styles/       global CSS
 ```
 
-Layout shell: `SidebarLayout` wraps authenticated routes with `TopBar` (nav, `PeriodFilter`, `RefreshControl`, user menu); there is no sidebar. The time frame lives in `?lookback=` — `3m`/`6m` are rolling months, bare numbers are calendar years — and every page, Executive included, reads it through `FilterContext`. `RequireAuth` guards the layout; `FilterContext` holds the period slice shared by all pages.
+Layout shell: `SidebarLayout` wraps authenticated routes with `TopBar` (nav, `PeriodFilter`, `RefreshControl`, user menu); there is no sidebar. The time frame lives in `?lookback=` — `3m`/`6m` and `1y`…`10y` are rolling windows ending today (1 year = 12 months), `ytd` runs from January 1st, and old links with a bare number map to `Ny` — and every page, Executive included, reads it through `FilterContext`. `RequireAuth` guards the layout; `FilterContext` holds the period slice shared by all pages.
 
 File-by-file map: see **PROJECT_INDEX.md** (`frontend/` section) instead of grepping.
 

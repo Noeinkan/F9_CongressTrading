@@ -8,13 +8,14 @@ from src.api import owner_login
 from src.api.app import create_app
 
 OWNER = "owner@example.com"
-PASSWORD = "correct horse"
-# Made with Werkzeug's generate_password_hash, the same format SearchForAlpha uses.
+# The shared fixture password the secrets guard allows (tests/test_no_committed_secrets.py).
+PASSWORD = "secret123"
+# Werkzeug's generate_password_hash format (the one SearchForAlpha uses), hashing PASSWORD.
 SCRYPT_HASH = (
-    "scrypt:32768:8:1$MHpG9s181eWIN36p$622b152e2da2104be5228a3c694ebd2b10187e5d36b65aa059625edd083942e9"
-    "e82d4a6f92e5d2fcd3e25ca985fbfb1e5b56aa171552ee077340fc99d34420d1"
+    "scrypt:32768:8:1$MHpG9s181eWIN36p$7a15d9941510c8802a7986e14a2cdfc7a5d9b323641f379ab1b5f29d1cafe866"
+    "80e0b0b614469743525a7b7294083e4c6fdc6a41589ca5272d0ed1f31b77972a"
 )
-PBKDF2_HASH = "pbkdf2:sha256:1000$CVLZCIuwHKRJX7OS$b60e9c4342af9450580c162cfaf162fe97945c1a4d391e83647dcc6a88be4a9b"
+PBKDF2_HASH = "pbkdf2:sha256:1000$CVLZCIuwHKRJX7OS$c62e0f900ce962c55a8caeeda73ba68c7ebad274aa4c0a26224a46dd21684502"
 
 
 @pytest.fixture

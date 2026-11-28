@@ -156,7 +156,7 @@ describe("Members route", () => {
     await user.click(screen.getByRole("button", { name: /Carol/ }));
     expect(await screen.findByRole("heading", { name: "Carol" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Committee relevant" })).toBeChecked();
-    expect(useMemberTickers).toHaveBeenLastCalledWith("Carol", { lookback: "2", quarters: undefined });
+    expect(useMemberTickers).toHaveBeenLastCalledWith("Carol", { lookback: "2y", quarters: undefined });
   });
 
   it("cycles members with prev/next arrows", async () => {

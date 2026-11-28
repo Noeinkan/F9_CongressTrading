@@ -64,7 +64,9 @@ describe("parseLookbackParam / parseQuartersParam", () => {
   it("parses lookback from URL tokens", () => {
     expect(parseLookbackParam(null)).toBe(DEFAULT_LOOKBACK);
     expect(parseLookbackParam("all")).toBeNull();
-    expect(parseLookbackParam("5")).toBe("5");
+    expect(parseLookbackParam("5")).toBe("5y"); // an old-style link
+    expect(parseLookbackParam("ytd")).toBe("ytd");
+    expect(parseLookbackParam("1y")).toBe("1y");
     expect(parseLookbackParam("3m")).toBe("3m");
     expect(parseLookbackParam("6M")).toBe("6m");
     expect(parseLookbackParam("0")).toBeNull();

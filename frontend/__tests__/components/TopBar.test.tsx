@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FilterProvider } from "@/components/FilterContext";
 import { TopBar } from "@/components/TopBar";
 
+const compactMock = vi.fn(() => false);
+
 vi.mock("@/hooks/useMediaQuery", async () => {
   const actual =
     await vi.importActual<typeof import("@/hooks/useMediaQuery")>(
@@ -14,7 +16,8 @@ vi.mock("@/hooks/useMediaQuery", async () => {
     );
   return {
     ...actual,
-    useIsMobile: () => false,
+    useIsMobile: () => compactMock(),
+    useCompactTopBar: () => compactMock(),
   };
 });
 
@@ -61,6 +64,7 @@ describe("TopBar", () => {
       data: { authenticated: true, auth_required: true, user: "admin" },
     });
     useDemoStatusMock.mockReturnValue({ data: { enabled: false } });
+    compactMock.mockReturnValue(false);
   });
 
   it("shows the brand", () => {
@@ -173,5 +177,41 @@ describe("TopBar", () => {
     useDemoStatusMock.mockReturnValue({ data: { enabled: true, hiddenRoutes: [] } });
     renderTopBar();
     expect(within(document.body).getByTestId("topbar-period")).toBeInTheDocument();
+  });
+
+  describe("narrow screens", () => {
+    beforeEach(() => {
+      compactMock.mockReturnValue(true);
+      Element.prototype.scrollIntoView = vi.fn();
+    });
+
+    it("keeps one row: menu, title, time frame, refresh — no inline nav or pills", () => {
+      renderTopBar();
+      expect(screen.getByTestId("topbar-mobile")).toBeInTheDocument();
+      expect(screen.getByTestId("topbar-pages-menu")).toBeInTheDocument();
+      expect(screen.getByTestId("topbar-period")).toBeInTheDocument();
+      expect(screen.getByTestId("topbar-refresh")).toBeInTheDocument();
+      expect(screen.queryByTestId("nav-link-members")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("topbar-donate")).not.toBeInTheDocument();
+      expect(screen.getByTestId("topbar-feedback")).not.toBeVisible();
+    });
+
+    it("lists the pages, Feedback and Support in the menu", async () => {
+      const user = userEvent.setup();
+      renderTopBar("/?lookback=6m");
+      await user.click(screen.getByTestId("topbar-pages-menu"));
+      const members = await screen.findByRole("menuitem", { name: "Members" });
+      expect(members).toHaveAttribute("href", "/members?lookback=6m");
+      expect(screen.getByTestId("mobile-feedback")).toBeInTheDocument();
+      expect(screen.getByTestId("mobile-support").getAttribute("href")).toMatch(/^https:\/\/ko-fi\.com\//);
+    });
+
+    it("opens the feedback dialog from the menu", async () => {
+      const user = userEvent.setup();
+      renderTopBar();
+      await user.click(screen.getByTestId("topbar-pages-menu"));
+      await user.click(await screen.findByTestId("mobile-feedback"));
+      expect(await screen.findByText("Tell me what you think")).toBeInTheDocument();
+    });
   });
 });

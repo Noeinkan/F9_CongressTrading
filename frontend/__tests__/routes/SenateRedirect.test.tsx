@@ -19,5 +19,5 @@ it("opens Home with Senate selected and preserves the shared date range and anch
       </Routes>
     </MemoryRouter>,
   );
-  expect(await screen.findByText("/?lookback=2&quarters=1&chamber=senate#home-filings-detail")).toBeInTheDocument();
+  expect(await screen.findByText("/?lookback=2y&quarters=1&chamber=senate#home-filings-detail")).toBeInTheDocument();
 });

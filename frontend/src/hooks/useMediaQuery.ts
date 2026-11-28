@@ -26,3 +26,11 @@ export function useMediaQuery(breakpoint: Breakpoint): boolean {
 export function useIsMobile(): boolean {
   return !useMediaQuery("sm");
 }
+
+/**
+ * True below Mantine's `lg` (992px): too narrow for the inline nav plus the
+ * top-bar controls, so the bar collapses to one row with a ☰ menu.
+ */
+export function useCompactTopBar(): boolean {
+  return !useMediaQuery("lg");
+}
