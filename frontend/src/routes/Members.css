@@ -1,0 +1,114 @@
+.member-directory-panel,
+.member-profile-toolbar {
+  width: 100%;
+  max-width: 1080px;
+}
+
+.member-profile-toolbar {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+.member-profile-toolbar h2 {
+  color: var(--mantine-color-navy-9);
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  overflow-wrap: anywhere;
+}
+
+.member-profile-position {
+  min-width: 3.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.member-directory-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--mantine-spacing-sm);
+}
+
+.member-directory-controls > :first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.member-directory-controls input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.member-directory-secondary {
+  color: var(--mantine-color-gray-7);
+}
+
+.member-directory-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xs);
+  max-height: 30rem;
+  overflow: auto;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+}
+
+.member-directory-modal .member-directory-results {
+  max-height: min(25rem, 55dvh);
+}
+
+.member-directory-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-gray-0);
+}
+
+.member-directory-result:hover,
+.member-directory-result[aria-current] {
+  border-color: var(--mantine-color-navy-3);
+  background: var(--mantine-color-navy-0);
+}
+
+.member-directory-result:focus-visible {
+  outline: 2px solid var(--mantine-color-navy-7);
+  outline-offset: 1px;
+}
+
+.member-directory-result > span:first-child {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.member-directory-name {
+  color: var(--mantine-color-navy-9);
+  line-height: 1.25;
+}
+
+.member-directory-trades {
+  flex-shrink: 0;
+  padding: 4px 7px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-white);
+  color: var(--mantine-color-navy-7);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width < 36em) {
+  .member-directory-results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .member-directory-controls > :last-child {
+    width: 100%;
+  }
+}

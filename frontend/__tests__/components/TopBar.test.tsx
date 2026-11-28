@@ -1,8 +1,10 @@
 import { MantineProvider } from "@mantine/core";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FilterProvider } from "@/components/FilterContext";
 import { TopBar } from "@/components/TopBar";
 
 vi.mock("@/hooks/useMediaQuery", async () => {
@@ -39,10 +41,18 @@ function renderTopBar(path = "/") {
   return render(
     <MantineProvider>
       <MemoryRouter initialEntries={[path]}>
-        <TopBar />
+        <FilterProvider>
+          <TopBar />
+          <LocationProbe />
+        </FilterProvider>
       </MemoryRouter>
     </MantineProvider>,
   );
+}
+
+function LocationProbe() {
+  const { search } = useLocation();
+  return <span data-testid="location-search">{search}</span>;
 }
 
 describe("TopBar", () => {
@@ -85,10 +95,10 @@ describe("TopBar", () => {
     expect(screen.getByTestId("nav-link-raw")).toHaveTextContent("Raw Data");
   });
 
-  it("keeps every nav link when the deployment is not the demo", () => {
+  it("uses Home for both chambers and keeps Executive in the full dashboard", () => {
     renderTopBar();
     expect(screen.getByTestId("nav-link-executive")).toBeInTheDocument();
-    expect(screen.getByTestId("nav-link-senate")).toHaveTextContent("Senate");
+    expect(screen.queryByTestId("nav-link-senate")).not.toBeInTheDocument();
   });
 
   it("drops the routes the demo snapshot has no data for", () => {
@@ -133,5 +143,35 @@ describe("TopBar", () => {
   it("renders the Feedback trigger next to the Support CTA", () => {
     renderTopBar();
     expect(screen.getByTestId("topbar-feedback")).toHaveTextContent("Feedback");
+  });
+
+  it("shows the time frame filter, defaulting to 1 year", () => {
+    renderTopBar();
+    expect(screen.getByTestId("topbar-period")).toHaveValue("1 year");
+  });
+
+  it("reads the time frame from the URL", () => {
+    renderTopBar("/members?lookback=6m");
+    expect(screen.getByTestId("topbar-period")).toHaveValue("6 months");
+  });
+
+  it("picking 3 months writes lookback=3m into the URL and the nav links", async () => {
+    // Mantine's combobox scrolls the active option into view; jsdom has no layout.
+    Element.prototype.scrollIntoView = vi.fn();
+    const user = userEvent.setup();
+    renderTopBar();
+    await user.click(screen.getByTestId("topbar-period"));
+    await user.click(await screen.findByText("3 months"));
+    expect(screen.getByTestId("location-search")).toHaveTextContent("?lookback=3m");
+    expect(screen.getByTestId("nav-link-members")).toHaveAttribute(
+      "href",
+      "/members?lookback=3m",
+    );
+  });
+
+  it("keeps the time frame filter on the demo", () => {
+    useDemoStatusMock.mockReturnValue({ data: { enabled: true, hiddenRoutes: [] } });
+    renderTopBar();
+    expect(within(document.body).getByTestId("topbar-period")).toBeInTheDocument();
   });
 });

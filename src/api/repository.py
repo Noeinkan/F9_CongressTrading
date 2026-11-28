@@ -520,17 +520,46 @@ def apply_period_filter(
     return dated.loc[mask].copy()
 
 
+def filter_last_months(data: pd.DataFrame, months: int) -> pd.DataFrame:
+    """Keep rows traded in the last ``months`` months (a rolling window).
+
+    The window ends today. When it holds no rows at all (a database whose
+    newest trade is older than the window), it ends at the newest trade date
+    instead, the same fallback ``lookback_years`` applies, so a stale local
+    copy shows its latest months rather than a blank page.
+    """
+    if data.empty or "transaction_date" not in data.columns:
+        return data
+    tx_dates = pd.to_datetime(data["transaction_date"], errors="coerce")
+    valid = tx_dates.dropna()
+    if valid.empty:
+        return data.iloc[0:0].copy()
+    end = pd.Timestamp(date.today())
+    cutoff = end - pd.DateOffset(months=months)
+    mask = tx_dates > cutoff
+    if not mask.any():
+        end = valid.max().normalize()
+        mask = tx_dates > end - pd.DateOffset(months=months)
+    return data.loc[mask.fillna(False)].copy()
+
+
 def filter_by_lookback(
     data: pd.DataFrame,
     *,
     lookback: int | None,
     quarters: list[int] | None,
+    months: int | None = None,
 ) -> pd.DataFrame:
-    """Apply a lookback-window (years) + quarter filter, the way the sidebar did.
+    """Apply a lookback-window + quarter filter, the way the sidebar did.
 
-    ``lookback`` is the number of years to look back (None = all time).
-    ``quarters`` defaults to all four quarters when not provided.
+    ``lookback`` is the number of calendar years to look back (None = all
+    time). ``months``, when given, replaces it with a rolling window of that
+    many months (see :func:`filter_last_months`). ``quarters`` defaults to all
+    four quarters when not provided.
     """
+    if months:
+        data = filter_last_months(data, months)
+        lookback = None
     years_all = available_years(data)
     selected_years = lookback_years(years_all, lookback)
     selected_quarters = list(quarters) if quarters else list(_QUARTER_OPTIONS)

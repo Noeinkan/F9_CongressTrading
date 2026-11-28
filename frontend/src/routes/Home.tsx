@@ -1,4 +1,5 @@
 import {
+  Alert,
   Anchor,
   Badge,
   Button,
@@ -19,8 +20,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { netTradeCsvUrl, useHomeSummary } from "@/api/home";
 import { useTickerDrilldown } from "@/api/tickerDrilldown";
 import { useTickerPriceOverlay } from "@/api/tickers";
-import type { HomeTransactionRow } from "@/api/types";
+import type { CongressChamber, HomeTransactionRow } from "@/api/types";
 import { ChartCard } from "@/components/ChartCard";
+import { CongressFilings } from "@/components/CongressFilings";
 import { CumulativeExposurePerMember } from "@/components/CumulativeExposurePerMember";
 import { DEFAULT_LOOKBACK, useFilters } from "@/components/FilterContext";
 import { KpiTile } from "@/components/KpiTile";
@@ -37,7 +39,7 @@ import { TickerTimeline } from "@/components/TickerTimeline";
 import { COPY } from "@/copy";
 import { useDemoLock } from "@/hooks/useDemoLock";
 import { tickerHref } from "@/utils/entityLinks";
-import { formatDate } from "@/utils/format";
+import { formatCount, formatDate } from "@/utils/format";
 import {
   classifyTransaction,
   directionColor,
@@ -51,10 +53,16 @@ type LatestSortKey =
   | "ticker"
   | "transaction_type_label"
   | "transaction_date"
+  | "filing_date"
   | "amount_range_raw";
 type SortDir = "asc" | "desc";
 
 const LATEST_SIZE_OPTIONS = ["25", "50", "75", "100"];
+const CHAMBER_OPTIONS = [
+  { label: "Both chambers", value: "both" },
+  { label: "House", value: "house" },
+  { label: "Senate", value: "senate" },
+];
 
 function compareLatestRows(
   a: HomeTransactionRow,
@@ -63,9 +71,9 @@ function compareLatestRows(
   dir: SortDir,
 ): number {
   const sign = dir === "asc" ? 1 : -1;
-  if (key === "transaction_date") {
-    const av = a.transaction_date ?? "";
-    const bv = b.transaction_date ?? "";
+  if (key === "transaction_date" || key === "filing_date") {
+    const av = a[key] ?? "";
+    const bv = b[key] ?? "";
     return av.localeCompare(bv) * sign;
   }
   if (key === "amount_range_raw") {
@@ -115,6 +123,9 @@ function quartersParam(quarters: string[]): string | undefined {
 export function Home() {
   const { lookback, quarters } = useFilters();
   const [searchParams, setSearchParams] = useSearchParams();
+  const chamberParam = searchParams.get("chamber");
+  const chamber: CongressChamber = chamberParam === "house" || chamberParam === "senate" ? chamberParam : "both";
+  const chamberLabel = chamber === "both" ? "congressional" : chamber === "house" ? "House" : "Senate";
   const [manualTicker, setManualTicker] = useState(searchParams.get("ticker_override") ?? "");
   const [latestSize, setLatestSize] = useState<string>(LATEST_SIZE_OPTIONS[0] ?? "25");
   const [latestSort, setLatestSort] = useState<{ key: LatestSortKey; dir: SortDir }>({
@@ -123,11 +134,13 @@ export function Home() {
   });
 
   const periodParams = useMemo(
-    () => ({ lookback, quarters: quartersParam(quarters) }),
-    [lookback, quarters],
+    () => ({ lookback, quarters: quartersParam(quarters), chamber }),
+    [lookback, quarters, chamber],
   );
 
   const { data, isLoading, isError } = useHomeSummary(periodParams);
+  const filingActivity = data?.filing_activity;
+  const timeliness = filingActivity?.timeliness;
   const csvLock = useDemoLock("csv_export");
   const flows = data?.net_trade_amounts ?? [];
   const [netBuy] = flows;
@@ -153,11 +166,21 @@ export function Home() {
   }, [data?.latest_transactions, latestSize, latestSort]);
 
   const netView = (searchParams.get("net_view") ?? "chart") as "chart" | "table";
-  const selectedTicker = searchParams.get("ticker") ?? data?.tickers_available[0] ?? "";
+  const tickerParam = searchParams.get("ticker") ?? "";
+  const selectedTicker = data?.tickers_available.includes(tickerParam)
+    ? tickerParam
+    : data?.tickers_available[0] ?? "";
   const tickerForChart = manualTicker.trim().toUpperCase() || selectedTicker;
 
   const drilldown = useTickerDrilldown(tickerForChart || null, periodParams);
   const priceOverlay = useTickerPriceOverlay(tickerForChart || null, periodParams);
+
+  const setChamber = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === "both") next.delete("chamber");
+    else next.set("chamber", value);
+    setSearchParams(next);
+  };
 
   const setNetView = (value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -173,48 +196,80 @@ export function Home() {
   };
 
   return (
-    <PageState isLoading={isLoading} isError={isError} ready={data?.ready ?? false}>
-      {data ? (
-        <Stack gap="md" className="home-dashboard" data-testid="home-page">
-          <Card component="section" withBorder padding="md" className="home-overview" data-testid="home-hero">
-            <div className="home-overview-layout">
-              <Stack gap={6}>
-                <Title order={1}>Congressional trading activity</Title>
-                <Group gap="xs">
-                  {data.hero.active_chambers
-                    ? data.hero.active_chambers.split(", ").map((c) => (
-                        <Badge key={c} variant="outline" color="navy">
-                          {c}
-                        </Badge>
-                      ))
-                    : null}
-                  <Text size="sm" c="dimmed">
-                    Trades from {formatDate(data.hero.coverage_from)} to {formatDate(data.hero.coverage_to)}
-                  </Text>
-                </Group>
-              </Stack>
-              <dl className="home-coverage">
-                <div>
-                  <dt>Latest filing</dt>
-                  <dd>{formatDate(data.hero.latest_filing)}</dd>
-                </div>
-                <div>
-                  <dt>Average confidence</dt>
-                  <dd>{data.hero.avg_confidence_label}</dd>
-                </div>
-              </dl>
-            </div>
+    <Stack gap="md" className="home-dashboard" data-testid="home-page">
+      <Card component="section" withBorder padding="md" className="home-overview" data-testid="home-hero">
+        <div className="home-overview-layout">
+          <Stack gap={6}>
+            <Title order={1}>Congressional trading activity</Title>
+            {data?.hero.total_transactions ? (
+              <Text size="sm" c="dimmed">
+                Trades from {formatDate(data.hero.coverage_from)} to {formatDate(data.hero.coverage_to)}
+              </Text>
+            ) : null}
+          </Stack>
+          <SegmentedControl
+            aria-label="Chamber"
+            value={chamber}
+            onChange={setChamber}
+            data={CHAMBER_OPTIONS}
+            color="navy"
+            className="home-chamber-control"
+            data-testid="home-chamber-control"
+          />
+        </div>
+        {data?.hero.total_transactions ? (
+          <>
+            <dl className="home-coverage home-overview-metadata">
+              <div>
+                <dt>Latest filing</dt>
+                <dd>{formatDate(data.hero.latest_filing)}</dd>
+              </div>
+              <div>
+                <dt>Average confidence</dt>
+                <dd>{data.hero.avg_confidence_label}</dd>
+              </div>
+            </dl>
             <details className="home-sources">
               <summary>Data sources</summary>
               <Text size="sm">Trades · {data.hero.transaction_source}</Text>
               <Text size="sm">Reviews · {data.hero.review_source}</Text>
             </details>
-          </Card>
+          </>
+        ) : null}
+      </Card>
 
-          <SimpleGrid cols={{ base: 2, md: 3, lg: 5 }} spacing="sm" className="home-kpis">
+      <PageState isLoading={isLoading} isError={isError} ready={data?.ready ?? false}>
+        {data && filingActivity && data.hero.total_transactions === 0 ? (
+          <Alert title={`No ${chamberLabel} trades in this period`} color="navy">
+            {filingActivity.all_time_trades > 0
+              ? `Expand the date range to see the ${formatCount(filingActivity.all_time_trades)} trades on record.`
+              : `No ${chamberLabel} trading disclosures are loaded yet.`}
+          </Alert>
+        ) : data && (
+          <Stack gap="md">
+          <SimpleGrid cols={{ base: 2, md: 3, lg: timeliness ? 6 : 5 }} spacing="sm" className="home-kpis">
             {data.kpis.map((kpi) => (
-              <KpiTile key={kpi.key} kpi={kpi} compact />
+              <KpiTile
+                key={kpi.key}
+                kpi={chamber === "senate" && kpi.key === "members" ? { ...kpi, label: "Senators" } : kpi}
+                compact
+              />
             ))}
+            {timeliness ? (
+              <KpiTile
+                kpi={{
+                  key: "late",
+                  label: "Filed late",
+                  value: timeliness.late_trades > 0 && timeliness.late_trades * 100 < timeliness.dated_trades
+                    ? "<1%"
+                    : timeliness.late_share_label,
+                  detail: timeliness.dated_trades
+                    ? `${formatCount(timeliness.late_trades)} of ${formatCount(timeliness.dated_trades)} dated trades · ${timeliness.median_delay_days} days median to file`
+                    : "No trades with both dates",
+                }}
+                compact
+              />
+            ) : null}
           </SimpleGrid>
 
           <div className="home-workspace">
@@ -239,7 +294,7 @@ export function Home() {
               }
             >
               <Text size="xs" c="dimmed" className="home-scroll-hint">
-                Scroll across for trade dates and disclosed amounts.
+                Scroll across for trade dates, filing dates, and amounts.
               </Text>
               <div className="home-trade-scroll" tabIndex={0} role="region" aria-label="Recent transactions">
                 <Table stickyHeader striped highlightOnHover className="home-trade-table" data-testid="home-latest-table">
@@ -270,6 +325,12 @@ export function Home() {
                         onSort={setLatestSort}
                       />
                       <SortableTh
+                        label="Filed"
+                        sortKey="filing_date"
+                        active={latestSort}
+                        onSort={setLatestSort}
+                      />
+                      <SortableTh
                         label="Disclosed range"
                         sortKey="amount_range_raw"
                         active={latestSort}
@@ -289,6 +350,9 @@ export function Home() {
                         >
                           <Table.Td>
                             <MemberLink name={row.member} />
+                            {chamber === "both" && row.chamber ? (
+                              <Text size="xs" c="dimmed">{row.chamber}</Text>
+                            ) : null}
                           </Table.Td>
                           <Table.Td>
                             {row.ticker ? (
@@ -321,6 +385,7 @@ export function Home() {
                             </Badge>
                           </Table.Td>
                           <Table.Td>{formatDate(row.transaction_date)}</Table.Td>
+                          <Table.Td>{formatDate(row.filing_date)}</Table.Td>
                           <Table.Td>
                             <Text
                               size="sm"
@@ -335,7 +400,7 @@ export function Home() {
                       );
                     })}
                     {visibleLatestRows.length === 0 ? (
-                      <Table.Tr><Table.Td colSpan={5}>No recent trades in this period.</Table.Td></Table.Tr>
+                      <Table.Tr><Table.Td colSpan={6}>No recent trades in this period.</Table.Td></Table.Tr>
                     ) : null}
                   </Table.Tbody>
                 </Table>
@@ -373,6 +438,7 @@ export function Home() {
                 <Group gap="sm" mt="xs">
                   <Anchor href="#home-monthly-detail" size="sm">Monthly activity</Anchor>
                   <Anchor href="#home-leaderboard-detail" size="sm">Members leaderboard</Anchor>
+                  {filingActivity ? <Anchor href="#home-filings-detail" size="sm">Filings &amp; late filers</Anchor> : null}
                   <Anchor href="#home-ticker-detail" size="sm">Ticker drill-down</Anchor>
                 </Group>
               </Card>
@@ -513,6 +579,8 @@ export function Home() {
             />
           </ChartCard>
 
+          {filingActivity ? <CongressFilings activity={filingActivity} chamber={chamber} /> : null}
+
           <ChartCard
             collapsible
             defaultCollapsed
@@ -602,8 +670,9 @@ export function Home() {
               </Stack>
             )}
           </ChartCard>
-        </Stack>
-      ) : null}
-    </PageState>
+          </Stack>
+        )}
+      </PageState>
+    </Stack>
   );
 }

@@ -124,6 +124,47 @@ def test_senate_summary_requires_auth(auth_env, seeded_db):
     assert _client().get("/api/senate/summary").status_code == 401
 
 
+@pytest.mark.parametrize(
+    ("scope", "chambers", "trades", "late", "filings"),
+    [
+        ("both", {"House", "Senate"}, 4, 1, 3),
+        ("house", {"House"}, 1, 0, 1),
+        ("senate", {"Senate"}, 3, 1, 2),
+    ],
+)
+def test_congress_dashboard_scopes_charts_filings_and_exports(
+    auth_env, seeded_db, scope, chambers, trades, late, filings
+):
+    client = _client()
+    _login(client)
+    params = {"chamber": scope}
+    response = client.get("/api/home/summary", params=params)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["hero"]["total_transactions"] == trades
+    assert sum(row["transactions"] for row in body["monthly_activity"]) == trades
+    assert {row["chamber"] for row in body["latest_transactions"]} == chambers
+    assert {row["chamber"] for row in body["members_leaderboard"]} == chambers
+    activity = body["filing_activity"]
+    assert activity["all_time_trades"] == trades
+    assert activity["coverage"]["filings"] == filings
+    assert activity["timeliness"]["late_trades"] == late
+    assert {row["chamber"] for row in activity["reports"]} == chambers
+    for report in activity["reports"]:
+        if report["chamber"] == "House":
+            assert "disclosures-clerk.house.gov" in report["disclosure_url"]
+        else:
+            assert report["disclosure_url"] == ""
+
+    csv = client.get("/api/home/net_trade.csv", params=params)
+    assert csv.status_code == 200
+    assert ("TSLA" in csv.text) == ("House" in chambers)
+    assert ("NVDA" in csv.text) == ("Senate" in chambers)
+    drilldown = client.get("/api/home/ticker_drilldown", params={**params, "ticker": "TSLA"})
+    assert drilldown.status_code == 200
+    assert bool(drilldown.json()["ticker_timeline"]) == ("House" in chambers)
+
+
 def test_senate_summary_holds_only_senate_rows(auth_env, seeded_db):
     client = _client()
     _login(client)

@@ -163,6 +163,7 @@ the dashboard describe a trade identically.
 | `FilterContext.tsx` | Shared period/lookback slice for pages |
 | `SidebarLayout.tsx` | Authenticated shell (TopBar, no sidebar; holds `FilterProvider`) |
 | `RefreshControl.tsx` | Top-bar admin refresh: button + status, details popover |
+| `PeriodFilter.tsx` | Top-bar time frame (3m / 6m / 1–10 y / all) → `?lookback=`, shared by every page via `FilterContext` |
 | `TopBar.tsx` | Nav + user menu |
 | `UserMenu.tsx` | Account / logout |
 | `DonateButton.tsx` | Ko-fi "Support" link |

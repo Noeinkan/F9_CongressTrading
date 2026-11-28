@@ -1,6 +1,9 @@
+export type CongressChamber = "both" | "house" | "senate";
+
 export type PeriodParams = {
-  lookback?: number | null;
+  lookback?: string | null; // "3m", "6m", "1", "2"… — see LOOKBACK_OPTIONS
   quarters?: string;
+  chamber?: CongressChamber;
 };
 
 export type SessionResponse = {
@@ -220,10 +223,13 @@ export type HomeSummaryResponse = {
   members_leaderboard: MembersLeaderboardRow[];
   net_trade_amounts: NetTradeRow[];
   tickers_available: string[];
+  filing_activity?: CongressFilingActivity;
 };
 
-export type SenateFilingRow = {
+export type CongressFilingRow = {
   member: string;
+  chamber: string;
+  disclosure_url: string;
   party: string;
   state: string;
   doc_id: string;
@@ -237,19 +243,17 @@ export type SenateFilingRow = {
   traded_to: string | null;
 };
 
-export type SenateLateFiler = {
+export type LateFiler = {
   member: string;
   trades: number;
   late_trades: number;
   worst_days_late: number;
 };
 
-/** `/api/senate/summary`: the Home summary computed on the Senate slice, plus Senate-only figures. */
-export type SenateSummaryResponse = HomeSummaryResponse & {
-  /** Senate rows in the whole database, ignoring the period filter. */
-  senate_rows_all_time: number;
+export type CongressFilingActivity = {
+  all_time_trades: number;
   coverage: {
-    senators: number;
+    members: number;
     filings: number;
     first_filing: string | null;
     latest_filing: string | null;
@@ -261,9 +265,9 @@ export type SenateSummaryResponse = HomeSummaryResponse & {
     late_share: number;
     late_share_label: string;
     median_delay_days: number | null;
-    late_filers: SenateLateFiler[];
+    late_filers: LateFiler[];
   };
-  filings: SenateFilingRow[];
+  reports: CongressFilingRow[];
 };
 
 export type ColumnMeta = {
@@ -798,7 +802,7 @@ export type ExecutiveTransactionsResponse = {
 };
 
 export type ExecutiveTransactionsParams = {
-  lookback?: number | null;
+  lookback?: string | null; // "3m", "6m", "1", "2"… — see LOOKBACK_OPTIONS
   quarters?: string;
   transaction_type?: string;
   owner_type?: string;

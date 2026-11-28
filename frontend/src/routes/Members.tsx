@@ -1,17 +1,21 @@
 import {
   ActionIcon,
   Alert,
+  Button,
+  Card,
   Group,
   Loader,
+  Modal,
   SegmentedControl,
-  Select,
   SimpleGrid,
   Stack,
   Table,
   Text,
+  Title,
   Tooltip,
 } from "@mantine/core";
-import { useMemo } from "react";
+import { useDisclosure } from "@mantine/hooks";
+import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import {
@@ -25,6 +29,7 @@ import { ChartCard } from "@/components/ChartCard";
 import { DirectionBadge } from "@/components/DirectionBadge";
 import { useFilters } from "@/components/FilterContext";
 import { KpiTile } from "@/components/KpiTile";
+import { MemberDirectory, memberDetails } from "@/components/MemberDirectory";
 import { PageState } from "@/components/PageState";
 import { RankBars } from "@/components/RankBars";
 import { SectionIntro } from "@/components/SectionIntro";
@@ -33,6 +38,7 @@ import { TickerTimeline } from "@/components/TickerTimeline";
 import { COPY } from "@/copy";
 import { formatCurrency, formatDate, formatSignedPercent, returnColor } from "@/utils/format";
 import { rangeOpacity, parseRangeHigh } from "@/utils/transactions";
+import "./Members.css";
 
 const COMMITTEE_VIEW = "committee_relevance";
 
@@ -97,6 +103,9 @@ function activityToTimelineRows(rows: MemberActivityRow[]): TickerTimelineRow[] 
 export function Members() {
   const { lookback, quarters } = useFilters();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [directoryOpen, { open: openDirectory, close: closeDirectory }] = useDisclosure(false);
+  const profileHeading = useRef<HTMLHeadingElement>(null);
+  const focusNewProfile = useRef(false);
 
   const periodParams = useMemo(
     () => ({ lookback, quarters: quartersParam(quarters) }),
@@ -129,12 +138,19 @@ export function Members() {
     return fromBoard;
   }, [data?.leaderboard, selectedMember]);
 
-  const setMember = (member: string | null) => {
-    if (!member) return;
+  const setMember = (member: string) => {
+    if (member === selectedMember) return;
     const next = new URLSearchParams(searchParams);
     next.set("member", member);
     setSearchParams(next);
   };
+
+  useEffect(() => {
+    if (selectedMember && focusNewProfile.current) {
+      profileHeading.current?.focus();
+      focusNewProfile.current = false;
+    }
+  }, [selectedMember]);
 
   const selectedIndex = selectedMember ? memberOptions.indexOf(selectedMember) : -1;
 
@@ -167,6 +183,7 @@ export function Members() {
   };
 
   const kpis = memberTickers.data?.kpis;
+  const selectedDetails = data?.leaderboard.find((row) => row.member === selectedMember) ?? kpis;
   const topTickerRows = useMemo(() => {
     const rows = memberTickers.data?.rows ?? [];
     const counts = new Map<string, number>();
@@ -189,56 +206,86 @@ export function Members() {
             copy={COPY.members.copy}
           />
 
-          <Stack gap={6}>
-            <Group justify="space-between" align="baseline" gap="xs">
-              <Text size="sm" fw={500}>
-                {COPY.members.profile}
-              </Text>
-              {memberOptions.length > 0 ? (
-                <Text size="xs" c="dimmed" data-testid="members-nav-position">
-                  {selectedIndex >= 0 ? selectedIndex + 1 : "—"} / {memberOptions.length}
-                </Text>
-              ) : null}
-            </Group>
-            <Group gap="xs" wrap="nowrap" align="center">
-              <ActionIcon
-                variant="default"
-                size="lg"
-                aria-label="Previous member"
-                onClick={goPrevMember}
-                disabled={memberOptions.length === 0 || (isLoading && !selectedMember)}
-                data-testid="members-prev"
-              >
-                <ChevronLeftIcon />
-              </ActionIcon>
-              <Select
-                placeholder="Select a member"
-                data={memberOptions}
-                value={selectedMember || null}
-                onChange={setMember}
-                searchable
-                disabled={isLoading && !selectedMember}
-                data-testid="members-select"
-                style={{ flex: 1 }}
-              />
-              <ActionIcon
-                variant="default"
-                size="lg"
-                aria-label="Next member"
-                onClick={goNextMember}
-                disabled={memberOptions.length === 0 || (isLoading && !selectedMember)}
-                data-testid="members-next"
-              >
-                <ChevronRightIcon />
-              </ActionIcon>
-            </Group>
-          </Stack>
+          {selectedMember ? (
+            <Card withBorder padding="md" className="member-profile-toolbar">
+              <Stack gap={3}>
+                <Text size="xs" fw={650} className="member-directory-secondary">{COPY.members.profile}</Text>
+                <Title order={2} ref={profileHeading} tabIndex={-1} data-testid="members-profile-name">
+                  {selectedMember}
+                </Title>
+                {selectedDetails ? (
+                  <Text size="sm" className="member-directory-secondary">{memberDetails(selectedDetails)}</Text>
+                ) : null}
+              </Stack>
+              <Group gap="sm" className="member-profile-actions">
+                <Button onClick={openDirectory} aria-haspopup="dialog">
+                  Change member
+                </Button>
+                <Group gap={6} wrap="nowrap" role="group" aria-label="Browse profiles in trade count order">
+                  <ActionIcon
+                    variant="default"
+                    size="lg"
+                    aria-label="Previous member"
+                    onClick={goPrevMember}
+                    disabled={memberOptions.length < 2}
+                    data-testid="members-prev"
+                  >
+                    <ChevronLeftIcon />
+                  </ActionIcon>
+                  <Text size="xs" className="member-directory-secondary member-profile-position" data-testid="members-nav-position">
+                    {selectedIndex + 1} / {memberOptions.length}
+                  </Text>
+                  <ActionIcon
+                    variant="default"
+                    size="lg"
+                    aria-label="Next member"
+                    onClick={goNextMember}
+                    disabled={memberOptions.length < 2}
+                    data-testid="members-next"
+                  >
+                    <ChevronRightIcon />
+                  </ActionIcon>
+                </Group>
+              </Group>
+            </Card>
+          ) : (
+            <Card withBorder padding="md" className="member-directory-panel">
+              <Stack gap="sm">
+                <Title order={2}>Member directory</Title>
+                <MemberDirectory
+                  rows={data?.leaderboard ?? []}
+                  onSelect={(member) => {
+                    focusNewProfile.current = true;
+                    setMember(member);
+                  }}
+                />
+              </Stack>
+            </Card>
+          )}
 
-          {!selectedMember ? (
-            <Text c="dimmed" data-testid="members-empty-profile">
-              {COPY.members.emptyProfile}
-            </Text>
-          ) : null}
+          <Modal
+            opened={directoryOpen}
+            onClose={closeDirectory}
+            title="Change member"
+            closeButtonProps={{ "aria-label": "Close member directory" }}
+            size="xl"
+            radius="md"
+            classNames={{ body: "member-directory-modal" }}
+          >
+            {isLoading ? <Text role="status">Loading members…</Text> : isError ? (
+              <Alert color="red">Could not load the member directory.</Alert>
+            ) : (
+              <MemberDirectory
+                rows={data?.leaderboard ?? []}
+                selectedMember={selectedMember}
+                autoFocus
+                onSelect={(member) => {
+                  setMember(member);
+                  closeDirectory();
+                }}
+              />
+            )}
+          </Modal>
 
           {selectedMember && memberTickers.isLoading ? (
             <Stack align="center" py="xl" data-testid="members-profile-loading">

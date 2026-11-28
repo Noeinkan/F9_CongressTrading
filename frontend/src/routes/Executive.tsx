@@ -38,27 +38,16 @@ import { PageState } from "@/components/PageState";
 import { RankBars } from "@/components/RankBars";
 import { SectionIntro } from "@/components/SectionIntro";
 import { TickerLink } from "@/components/TickerLink";
+import { quartersParam, useFilters } from "@/components/FilterContext";
 import { COPY } from "@/copy";
 import { formatCount, formatCurrency, formatDate, formatNumber } from "@/utils/format";
 import { classifyTransaction, directionColor } from "@/utils/transactions";
-
-const LOOKBACK_OPTIONS = [
-  { value: "1", label: "Last 1 year" },
-  { value: "2", label: "Last 2 years" },
-  { value: "all", label: "All time" },
-];
 
 const TRANSACTION_TYPE_OPTIONS = [
   { value: "Buy", label: "Buy" },
   { value: "Sell", label: "Sell" },
   { value: "Exchange", label: "Exchange" },
 ];
-
-function lookbackValue(raw: string | null): number | null {
-  if (raw == null || raw === "" || raw === "all" || raw === "0") return null;
-  const parsed = Number.parseInt(raw, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
 
 function reviewStatusColor(status: string | undefined): string {
   const s = (status ?? "").toLowerCase();
@@ -76,12 +65,10 @@ export function Executive() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
 
-  // Default to all-time: OGE 278-T trade dates often sit in the prior calendar
-  // year (and OCR rows may lack dates), so a "1 year" window blanked the table
-  // even when filings showed non-zero transaction counts.
-  const lookbackRaw = searchParams.get("lookback") ?? "all";
-  const lookbackSelectValue =
-    lookbackRaw === "" || lookbackRaw === "all" || lookbackRaw === "0" ? "all" : lookbackRaw;
+  // The period comes from the top-bar filter, like every other page. When the
+  // window sits ahead of the OGE trade dates (they often lag a calendar year),
+  // the API falls back to the newest dates it has instead of a blank table.
+  const { lookback, quarters } = useFilters();
   const filingDocId = searchParams.get("filing_doc_id") ?? "";
   const ownerType = searchParams.get("owner_type") ?? "";
   const transactionType = selectedTypes.length > 0 ? selectedTypes.join(",") : "";
@@ -92,14 +79,15 @@ export function Executive() {
 
   const transactionsParams = useMemo(
     () => ({
-      lookback: lookbackValue(lookbackRaw),
+      lookback,
+      quarters: quartersParam(quarters),
       transaction_type: transactionType || undefined,
       owner_type: ownerType || undefined,
       filing_doc_id: filingDocId || undefined,
       page: 1,
       page_size: 200,
     }),
-    [lookbackRaw, transactionType, ownerType, filingDocId],
+    [lookback, quarters, transactionType, ownerType, filingDocId],
   );
   const transactionsQuery = useExecutiveTransactions(transactionsParams);
 
@@ -536,18 +524,6 @@ export function Executive() {
             <Group justify="space-between" align="flex-end" wrap="wrap" gap="md">
               <Title order={4}>Transactions</Title>
               <Group gap="md" align="flex-end" wrap="wrap">
-                <Select
-                  label="Lookback"
-                  data={LOOKBACK_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-                  value={lookbackSelectValue}
-                  onChange={(v) => {
-                    if (!v) return;
-                    setParam("lookback", v === "all" ? "all" : v);
-                  }}
-                  allowDeselect={false}
-                  data-testid="executive-lookback"
-                  w={160}
-                />
                 <MultiSelect
                   label="Transaction type"
                   placeholder="All"

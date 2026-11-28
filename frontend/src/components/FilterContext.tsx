@@ -10,25 +10,34 @@ import {
 } from "react";
 import { useSearchParams } from "react-router-dom";
 
-/** Lookback choices mirrored from the Streamlit `dashboard_shared.filters._LOOKBACK_OPTIONS`. */
+/**
+ * Period choices for the top-bar filter, sent to the API as `?lookback=` as is.
+ * Month tokens (`3m`, `6m`) are a rolling window ending today; bare numbers are
+ * whole calendar years counted back from this one (`1` = since January 1st).
+ */
 export const LOOKBACK_OPTIONS = [
+  { value: "3m", label: "3 months" },
+  { value: "6m", label: "6 months" },
+  { value: "1", label: "1 year" },
+  { value: "2", label: "2 years" },
+  { value: "3", label: "3 years" },
+  { value: "5", label: "5 years" },
+  { value: "10", label: "10 years" },
   { value: null, label: "All time" },
-  { value: 1, label: "1 year" },
-  { value: 2, label: "2 years" },
-  { value: 3, label: "3 years" },
-  { value: 5, label: "5 years" },
-  { value: 10, label: "10 years" },
 ] as const;
 
-export type LookbackValue = number | null;
+/** A `LOOKBACK_OPTIONS` token, or null for all time. */
+export type LookbackValue = string | null;
 
 export const QUARTER_VALUES = ["1", "2", "3", "4"] as const;
 export type QuarterValue = (typeof QUARTER_VALUES)[number];
 
-export const DEFAULT_LOOKBACK: LookbackValue = 1;
+export const DEFAULT_LOOKBACK: LookbackValue = "1";
 export const DEFAULT_QUARTERS: QuarterValue[] = [...QUARTER_VALUES];
 
-const LOOKBACK_YEARS = new Set([1, 2, 3, 5, 10]);
+const LOOKBACK_TOKENS = new Set<string>(
+  LOOKBACK_OPTIONS.flatMap((opt) => (opt.value === null ? [] : [opt.value])),
+);
 
 type FilterState = {
   lookback: LookbackValue;
@@ -66,10 +75,9 @@ export function parseLookbackParam(
   fallback: LookbackValue = DEFAULT_LOOKBACK,
 ): LookbackValue {
   if (raw === null || raw === "") return fallback;
-  if (raw === "all") return null;
-  const n = Number(raw);
-  if (LOOKBACK_YEARS.has(n)) return n;
-  return fallback;
+  const token = raw.trim().toLowerCase();
+  if (token === "all" || token === "0") return null;
+  return LOOKBACK_TOKENS.has(token) ? token : fallback;
 }
 
 /** Parse `?quarters=` — missing → fallback; comma-separated 1–4. */
@@ -134,17 +142,13 @@ export function FilterProvider({
   const skipNextUrlRead = useRef(false);
 
   useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    writePeriodParams(next, lookback, quarters);
+    if (next.toString() === searchParams.toString()) return;
+
     skipNextUrlRead.current = true;
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        writePeriodParams(next, lookback, quarters);
-        if (next.toString() === prev.toString()) return prev;
-        return next;
-      },
-      { replace: true },
-    );
-  }, [lookback, quarters, setSearchParams]);
+    setSearchParams(next, { replace: true });
+  }, [lookback, quarters, searchParams, setSearchParams]);
 
   // Browser back/forward (or shared links) → sync state from URL.
   useEffect(() => {
@@ -199,4 +203,10 @@ export function useFilters(): FilterContextValue {
     throw new Error("useFilters must be used inside <FilterProvider>");
   }
   return ctx;
+}
+
+/** Quarters as the API's `?quarters=` value; undefined when all four are on. */
+export function quartersParam(quarters: readonly string[]): string | undefined {
+  if (quarters.length === QUARTER_VALUES.length) return undefined;
+  return quarters.join(",");
 }

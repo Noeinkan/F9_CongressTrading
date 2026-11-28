@@ -28,7 +28,7 @@ from .._tickers_analytics import (
     ticker_member_timeline_payload,
     ticker_profile,
 )
-from ..query import Slice, get_slice
+from ..query import Slice, get_chamber_slice, get_slice
 from ..security import require_auth
 from ..serialize import iso_date, records
 
@@ -174,7 +174,7 @@ def tickers_list(
 
     board = ticker_leaderboard_cached(
         s.filtered,
-        lookback=s.lookback,
+        lookback=s.period_token,
         quarters=s.quarters,
         include_returns=include_returns,
     )
@@ -321,7 +321,7 @@ def ticker_detail(
 @router.get("/{ticker}/price_overlay")
 def ticker_price_overlay(
     ticker: str,
-    s: Slice = Depends(get_slice),
+    s: Slice = Depends(get_chamber_slice),
     _user: str = Depends(require_auth),
 ) -> dict[str, Any]:
     """Polygon-cache close series + trade markers for one ticker.

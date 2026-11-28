@@ -27,6 +27,37 @@ a {
   min-width: 0;
 }
 
+@media (width < 75em) {
+  .responsive-dashboard-shell .dashboard-topbar {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 8px;
+  }
+
+  .responsive-dashboard-shell .dashboard-topbar > nav {
+    order: 1;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 3px;
+  }
+
+  .responsive-dashboard-shell .dashboard-topbar > nav > a {
+    white-space: nowrap;
+  }
+
+  .responsive-dashboard-shell .dashboard-topbar > :last-child {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+@media (width < 36em) {
+  .responsive-dashboard-shell .dashboard-topbar > :last-child {
+    flex-basis: 100%;
+  }
+}
+
 /* Header "Support" CTA (Ko-fi) — warm amber pill, distinct from dimmed nav
    links. Tinted by default so it doesn't shout, then fills on hover/focus.
    Class name is internal; the visible label must stay "Support". */

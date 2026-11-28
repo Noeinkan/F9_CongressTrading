@@ -204,6 +204,51 @@ describe("Home route", () => {
     expect(screen.getByTestId("page-loading")).toBeInTheDocument();
   });
 
+  it("keeps filing details and charts available when switching chambers", async () => {
+    useHomeSummary.mockReturnValue({
+      data: {
+        ...sampleData,
+        filing_activity: {
+          all_time_trades: 100,
+          coverage: { members: 5, filings: 2, first_filing: "2024-06-15", latest_filing: "2024-06-17" },
+          timeliness: {
+            deadline_days: 45, dated_trades: 10, late_trades: 1, late_share_label: "10%", median_delay_days: 20,
+            late_filers: [{ member: "Carol", trades: 2, late_trades: 1, worst_days_late: 9 }],
+          },
+          reports: [{
+            member: "Carol", chamber: "Senate", party: "Democrat", state: "CA", doc_id: "s1",
+            filing_date: "2024-06-17", traded_from: "2024-06-03", traded_to: "2024-06-03",
+            disclosure_url: "", trades: 2, tickers: 1, disclosed_range: "$15K",
+          }],
+        },
+      },
+      isLoading: false,
+      isError: false,
+    });
+    renderHome(["/?lookback=2&quarters=1,2"]);
+    const user = userEvent.setup();
+    const switcher = within(screen.getByTestId("home-chamber-control"));
+    await user.click(switcher.getByRole("radio", { name: "Senate" }));
+
+    const scope = { chamber: "senate", lookback: "2", quarters: "1,2" };
+    expect(useHomeSummary).toHaveBeenLastCalledWith(scope);
+    expect(useTickerDrilldown).toHaveBeenLastCalledWith("AAPL", scope);
+    expect(useTickerPriceOverlay).toHaveBeenLastCalledWith("AAPL", scope);
+    expect(screen.getByTestId("kpi-tile-late")).toHaveTextContent("10%");
+    expect(screen.getByTestId("home-filing-row")).toHaveTextContent("D-CA");
+    expect(screen.getByTestId("home-late-row")).toHaveTextContent("9 days late");
+    expect(screen.getByTestId("home-filings")).toHaveTextContent("accept its terms");
+    expect(screen.getByTestId("home-latest-sort-filing_date")).toHaveTextContent("Filed");
+    expect(screen.getByTestId("home-net-trade")).toBeInTheDocument();
+    expect(screen.getByTestId("home-top-members")).toBeInTheDocument();
+    expect(screen.getByTestId("home-top-tickers")).toBeInTheDocument();
+
+    await user.click(switcher.getByRole("radio", { name: "House" }));
+    expect(useHomeSummary).toHaveBeenLastCalledWith({ ...scope, chamber: "house" });
+    await user.click(switcher.getByRole("radio", { name: "Both chambers" }));
+    expect(useHomeSummary).toHaveBeenLastCalledWith({ ...scope, chamber: "both" });
+  });
+
   it("renders hero and KPI strip when data resolves", async () => {
     useHomeSummary.mockReturnValue({ data: sampleData, isLoading: false, isError: false });
     renderHome();
@@ -437,14 +482,14 @@ describe("Home route", () => {
     await user.click(screen.getByTestId("home-latest-sort-member"));
     let memberCells = screen
       .getAllByTestId("home-latest-row")
-      .map((row) => row.querySelector("td")?.textContent);
+      .map((row) => row.querySelector("td a")?.textContent);
     // Default sort key is transaction_date desc, then we click Member once -> asc.
     expect(memberCells).toEqual(["Alice", "Bob", "Carol", "Dan"]);
     // Click again -> desc.
     await user.click(screen.getByTestId("home-latest-sort-member"));
     memberCells = screen
       .getAllByTestId("home-latest-row")
-      .map((row) => row.querySelector("td")?.textContent);
+      .map((row) => row.querySelector("td a")?.textContent);
     expect(memberCells).toEqual(["Dan", "Carol", "Bob", "Alice"]);
   });
 

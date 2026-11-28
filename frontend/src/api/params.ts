@@ -10,6 +10,9 @@ export function buildPeriodSearch(params?: PeriodParams): string {
   if (params?.quarters) {
     search.set("quarters", params.quarters);
   }
+  if (params?.chamber) {
+    search.set("chamber", params.chamber);
+  }
   const qs = search.toString();
   return qs ? `?${qs}` : "";
 }

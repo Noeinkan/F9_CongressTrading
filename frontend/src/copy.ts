@@ -22,9 +22,8 @@ export const COPY = {
   members: {
     kicker: "Members",
     title: "Politician profiles",
-    copy: "Focus on one filer at a time — KPIs, by-ticker breakdown, committee-overlap trades, and activity for the active period slice. Rankings live on Home.",
+    copy: "Explore a member’s disclosed trades, ticker activity, and committee overlap for the selected period.",
     profile: "Member profile",
-    emptyProfile: "Select a member above, use the arrows to cycle, or open a name from the Home leaderboard.",
     allTrades: "All trades",
     committeeRelevant: "Committee relevant",
     byTicker: "By ticker",

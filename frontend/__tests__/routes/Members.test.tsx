@@ -131,14 +131,32 @@ describe("Members route", () => {
     });
   });
 
-  it("shows an empty profile until a member is selected", async () => {
+  it("lets users find and open a profile from the directory", async () => {
+    const user = userEvent.setup();
     renderMembers();
-    await waitFor(() => {
-      expect(screen.getByTestId("members-page")).toBeInTheDocument();
-    });
-    expect(screen.getByTestId("members-empty-profile")).toBeInTheDocument();
-    expect(screen.queryByTestId("members-leaderboard-table")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("members-browse")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Member directory" })).toBeInTheDocument();
+    expect(screen.queryByTestId("members-profile")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Senate" }));
+    expect(screen.queryByRole("button", { name: /Alice/ })).not.toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: "Search members" });
+    await user.type(search, "CA");
+    expect(screen.getByText(/No matching members/)).toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, "tx rep{Enter}");
+    const heading = await screen.findByRole("heading", { name: "Bob" });
+    expect(heading).toHaveFocus();
+  });
+
+  it("switches a deep-linked member without resetting the committee view", async () => {
+    const user = userEvent.setup();
+    renderMembers(["/?member=Alice&view=committee_relevance&lookback=2"]);
+    await user.click(screen.getByRole("button", { name: "Change member" }));
+    expect(await screen.findByRole("dialog", { name: "Change member" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Alice/ })).toHaveAttribute("aria-current", "true");
+    await user.click(screen.getByRole("button", { name: /Carol/ }));
+    expect(await screen.findByRole("heading", { name: "Carol" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Committee relevant" })).toBeChecked();
+    expect(useMemberTickers).toHaveBeenLastCalledWith("Carol", { lookback: "2", quarters: undefined });
   });
 
   it("cycles members with prev/next arrows", async () => {
@@ -152,25 +170,25 @@ describe("Members route", () => {
     await waitFor(() => {
       expect(screen.getByTestId("members-nav-position")).toHaveTextContent("2 / 3");
     });
-    expect(screen.getByTestId("members-select")).toHaveValue("Bob");
+    expect(screen.getByTestId("members-profile-name")).toHaveTextContent("Bob");
 
     await user.click(screen.getByTestId("members-next"));
     await waitFor(() => {
       expect(screen.getByTestId("members-nav-position")).toHaveTextContent("3 / 3");
     });
-    expect(screen.getByTestId("members-select")).toHaveValue("Carol");
+    expect(screen.getByTestId("members-profile-name")).toHaveTextContent("Carol");
 
     await user.click(screen.getByTestId("members-next"));
     await waitFor(() => {
       expect(screen.getByTestId("members-nav-position")).toHaveTextContent("1 / 3");
     });
-    expect(screen.getByTestId("members-select")).toHaveValue("Alice");
+    expect(screen.getByTestId("members-profile-name")).toHaveTextContent("Alice");
 
     await user.click(screen.getByTestId("members-prev"));
     await waitFor(() => {
       expect(screen.getByTestId("members-nav-position")).toHaveTextContent("3 / 3");
     });
-    expect(screen.getByTestId("members-select")).toHaveValue("Carol");
+    expect(screen.getByTestId("members-profile-name")).toHaveTextContent("Carol");
   });
 
   it("shows profile when member query is set", async () => {

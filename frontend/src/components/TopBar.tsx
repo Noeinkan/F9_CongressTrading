@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { DonateButton } from "./DonateButton";
 import { FeedbackButton } from "./FeedbackButton";
+import { PeriodFilter } from "./PeriodFilter";
 import { RefreshControl } from "./RefreshControl";
 import { BackToSibling, SiblingAppsMenu } from "./SiblingApps";
 import { UserMenu } from "./UserMenu";
@@ -12,7 +13,6 @@ import { useIsMobile } from "@/hooks/useMediaQuery";
 
 export const NAV_ITEMS = [
   { to: "/", label: "Home" },
-  { to: "/senate", label: "Senate" },
   { to: "/executive", label: "Executive" },
   { to: "/members", label: "Members" },
   { to: "/tickers", label: "Tickers" },
@@ -101,6 +101,7 @@ export function TopBar() {
         </Group>
       ) : null}
       <Group gap="sm" wrap="nowrap">
+        <PeriodFilter />
         {isDemo ? null : <RefreshControl />}
         {!isMobile ? <BackToSibling /> : null}
         <SiblingAppsMenu />

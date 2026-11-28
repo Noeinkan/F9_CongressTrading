@@ -21,6 +21,7 @@ from .._home_analytics import (
     tickers_available,
 )
 from .._patterns_analytics import member_leaderboard
+from .._senate_analytics import congressional_filings
 from .._tickers_analytics import ticker_cumulative_exposure_payload
 from .._sparklines import build_slice_kpi_sparklines, month_over_month_delta
 from .._format import (
@@ -30,7 +31,7 @@ from .._format import (
     sum_amount_high,
     sum_amount_low,
 )
-from ..query import Slice, get_slice
+from ..query import Slice, get_chamber_slice
 from ..security import require_auth
 from ..serialize import iso_date, records
 
@@ -261,7 +262,7 @@ def _empty_summary(s: Slice) -> dict[str, Any]:
 
 @router.get("/summary")
 def home_summary(
-    s: Slice = Depends(get_slice),
+    s: Slice = Depends(get_chamber_slice),
     _user: str = Depends(require_auth),
 ) -> dict[str, Any]:
     """All data needed to render the Home page for the current period slice."""
@@ -289,12 +290,14 @@ def home_summary(
         "members_leaderboard": _members_leaderboard(s.filtered),
         "net_trade_amounts": _net_trade_payload(s.filtered),
         "tickers_available": tickers_available(s.filtered),
+        **({"filing_activity": congressional_filings(s.filtered, all_time_trades=len(s.transactions))}
+           if s.chamber else {}),
     }
 
 
 @router.get("/net_trade.csv")
 def net_trade_csv(
-    s: Slice = Depends(get_slice),
+    s: Slice = Depends(get_chamber_slice),
     _user: str = Depends(require_auth),
 ) -> StreamingResponse:
     """Per-ticker net signed notional as CSV (matches Streamlit download)."""
@@ -320,7 +323,7 @@ def net_trade_csv(
 @router.get("/ticker_drilldown")
 def ticker_drilldown(
     ticker: str = Query(..., min_length=1, description="Ticker symbol (case-insensitive)."),
-    s: Slice = Depends(get_slice),
+    s: Slice = Depends(get_chamber_slice),
     _user: str = Depends(require_auth),
 ) -> dict[str, Any]:
     """Per-ticker drill-down rows for timeline and cumulative exposure."""

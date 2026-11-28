@@ -5,7 +5,7 @@ import { rawExportCsvUrl } from "@/api/raw";
 describe("raw API helpers", () => {
   it("rawExportCsvUrl includes sort and pagination params", () => {
     const url = rawExportCsvUrl({
-      lookback: 1,
+      lookback: "1",
       sort: "transaction_date",
       order: "desc",
       page: 2,

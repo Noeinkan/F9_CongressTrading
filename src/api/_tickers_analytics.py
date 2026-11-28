@@ -626,7 +626,7 @@ _leaderboard_cache_key: Optional[tuple[str, str, int, bool]] = None
 _leaderboard_cache_value: Optional[pd.DataFrame] = None
 
 
-def _period_cache_token(lookback: int | None, quarters: list[int] | None) -> str:
+def _period_cache_token(lookback: int | str | None, quarters: list[int] | None) -> str:
     q = ",".join(str(q) for q in sorted(quarters or []))
     return f"lb={lookback}|q={q}"
 
@@ -634,7 +634,7 @@ def _period_cache_token(lookback: int | None, quarters: list[int] | None) -> str
 def ticker_leaderboard_cached(
     frame: pd.DataFrame,
     *,
-    lookback: int | None,
+    lookback: int | str | None,
     quarters: list[int] | None,
     include_returns: bool = True,
 ) -> pd.DataFrame:

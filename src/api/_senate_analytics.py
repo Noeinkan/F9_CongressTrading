@@ -1,4 +1,4 @@
-"""Analytics for the Senate dashboard page.
+"""Congressional filing analytics and helpers for the legacy Senate endpoint.
 
 Pure pandas over the prepared transactions frame (see
 :func:`src.api.repository._prepare_transactions`). The overview figures — KPIs,
@@ -49,9 +49,9 @@ def filing_timeliness(
     deadline_days: int = STOCK_ACT_DEADLINE_DAYS,
     top_n: int = 10,
 ) -> dict[str, Any]:
-    """How promptly trades were disclosed, overall and per senator.
+    """How promptly trades were disclosed, overall and per member.
 
-    ``late_filers`` ranks senators by trades filed past the deadline; a senator
+    ``late_filers`` ranks members by trades filed past the deadline; a member
     with no late trade is left out rather than listed with a zero.
     """
     delay = _filing_delay_days(frame)
@@ -103,9 +103,13 @@ def filing_list(frame: pd.DataFrame, *, limit: int = 50) -> list[dict[str, Any]]
     missing = work["_filing_key"].isin(["", "nan", "None"])
     work.loc[missing, "_filing_key"] = work.loc[missing, "filing_date"].astype(str)
     work["_ticker"] = work["ticker"].astype(str).str.strip().replace("", pd.NA)
+    if "chamber" not in work:
+        work["chamber"] = ""
+    if "disclosure_url" not in work:
+        work["disclosure_url"] = ""
 
     grouped = (
-        work.groupby(["member", "_filing_key"], as_index=False, dropna=False)
+        work.groupby(["chamber", "member", "_filing_key"], as_index=False, dropna=False)
         .agg(
             filing_date=("filing_date", "max"),
             trades=("member", "size"),
@@ -116,6 +120,7 @@ def filing_list(frame: pd.DataFrame, *, limit: int = 50) -> list[dict[str, Any]]
             traded_to=("transaction_date", "max"),
             party=("party", "first"),
             state=("state", "first"),
+            disclosure_url=("disclosure_url", "first"),
         )
         .sort_values(["filing_date", "trades"], ascending=[False, False], na_position="last")
         .head(limit)
@@ -126,6 +131,12 @@ def filing_list(frame: pd.DataFrame, *, limit: int = 50) -> list[dict[str, Any]]
             "party": normalize_party(r["party"]),
             "state": "" if pd.isna(r["state"]) else str(r["state"]),
             "doc_id": str(r["_filing_key"]),
+            "chamber": str(r["chamber"]),
+            "disclosure_url": (
+                str(r["disclosure_url"])
+                if str(r["chamber"]).strip().casefold() == "house" and pd.notna(r["disclosure_url"])
+                else ""
+            ),
             "filing_date": iso_date(r["filing_date"]),
             "trades": int(r["trades"]),
             "tickers": int(r["tickers"]),
@@ -137,6 +148,25 @@ def filing_list(frame: pd.DataFrame, *, limit: int = 50) -> list[dict[str, Any]]
         }
         for _, r in grouped.iterrows()
     ]
+
+
+def congressional_filings(frame: pd.DataFrame, *, all_time_trades: int) -> dict[str, Any]:
+    """Coverage, reports and disclosure delays for the active chamber and period."""
+    documents = frame.loc[frame["doc_id"].notna(), ["chamber", "doc_id"]] if not frame.empty else None
+    return {
+        "all_time_trades": all_time_trades,
+        "coverage": {
+            "members": int(frame["member"].nunique()) if not frame.empty else 0,
+            "filings": (
+                len(documents.loc[documents["doc_id"].astype(str).str.strip().ne("")].drop_duplicates())
+                if documents is not None else 0
+            ),
+            "first_filing": iso_date(frame["filing_date"].min()) if not frame.empty else None,
+            "latest_filing": iso_date(frame["filing_date"].max()) if not frame.empty else None,
+        },
+        "timeliness": filing_timeliness(frame),
+        "reports": filing_list(frame),
+    }
 
 
 def senate_coverage(frame: pd.DataFrame) -> dict[str, Any]:

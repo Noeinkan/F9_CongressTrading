@@ -7,21 +7,22 @@ import { FilterProvider } from "./FilterContext";
 import { TopBar } from "./TopBar";
 
 /**
- * Persistent shell: top bar with brand, nav, refresh and user menu.
+ * Persistent shell: top bar with brand, nav, time frame, refresh and user menu.
  *
- * There is no left sidebar any more. The period slice (`FilterProvider`) still
- * wraps every page and is read from `?lookback=` / `?quarters=`, so shared
- * links keep working; without them pages show the default 1-year window.
+ * There is no left sidebar. `FilterProvider` wraps every page with the period
+ * the top bar's `PeriodFilter` sets, kept in `?lookback=` so links carry it.
  */
 export function SidebarLayout() {
-  const isHome = Boolean(useMatch("/"));
+  const home = useMatch("/");
+  const members = useMatch("/members");
+  const wrapTopBar = Boolean(home || members);
 
   return (
     <FilterProvider>
       <DemoWall />
       <MantineAppShell
-        className={isHome ? "home-shell" : undefined}
-        header={{ height: isHome ? { base: 104, lg: 64 } : 64 }}
+        className={wrapTopBar ? "responsive-dashboard-shell" : undefined}
+        header={{ height: wrapTopBar ? { base: 104, lg: 64 } : 64 }}
         padding="md"
       >
         <MantineAppShell.Header>

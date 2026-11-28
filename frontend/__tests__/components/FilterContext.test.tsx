@@ -18,7 +18,7 @@ function Consumer() {
     <div>
       <span data-testid="lookback">{lookback}</span>
       <span data-testid="quarters">{quarters.join(",")}</span>
-      <button type="button" onClick={() => setLookback(5)} data-testid="set-lookback">
+      <button type="button" onClick={() => setLookback("5")} data-testid="set-lookback">
         set 5
       </button>
       <button
@@ -43,7 +43,7 @@ function Consumer() {
 }
 
 function renderConsumer(
-  initial?: { lookback?: number | null; quarters?: string[] },
+  initial?: { lookback?: string | null; quarters?: string[] },
   initialEntries: string[] = ["/"],
 ) {
   return render(
@@ -64,7 +64,11 @@ describe("parseLookbackParam / parseQuartersParam", () => {
   it("parses lookback from URL tokens", () => {
     expect(parseLookbackParam(null)).toBe(DEFAULT_LOOKBACK);
     expect(parseLookbackParam("all")).toBeNull();
-    expect(parseLookbackParam("5")).toBe(5);
+    expect(parseLookbackParam("5")).toBe("5");
+    expect(parseLookbackParam("3m")).toBe("3m");
+    expect(parseLookbackParam("6M")).toBe("6m");
+    expect(parseLookbackParam("0")).toBeNull();
+    expect(parseLookbackParam("4m")).toBe(DEFAULT_LOOKBACK);
     expect(parseLookbackParam("99")).toBe(DEFAULT_LOOKBACK);
   });
 
@@ -82,7 +86,7 @@ describe("FilterContext", () => {
   });
 
   it("respects initial values", () => {
-    renderConsumer({ lookback: 3, quarters: ["1", "2"] });
+    renderConsumer({ lookback: "3", quarters: ["1", "2"] });
     expect(screen.getByTestId("lookback")).toHaveTextContent("3");
     expect(screen.getByTestId("quarters")).toHaveTextContent("1,2");
   });
@@ -155,7 +159,7 @@ describe("FilterContext", () => {
   });
 
   it("reset returns to defaults", async () => {
-    renderConsumer({ lookback: 5, quarters: ["1"] });
+    renderConsumer({ lookback: "5", quarters: ["1"] });
     act(() => {
       screen.getByTestId("reset").click();
     });

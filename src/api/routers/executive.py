@@ -25,6 +25,7 @@ from ..repository import (
     is_sell_transaction_type,
     load_transactions,
 )
+from ..query import LOOKBACK_DESCRIPTION, parse_lookback, parse_quarters
 from ..security import require_auth
 from ..serialize import records
 
@@ -144,6 +145,7 @@ def _apply_executive_filters(
     transaction_type: str | None,
     owner_type: str | None,
     filing_doc_id: str | None,
+    months: int | None = None,
 ) -> pd.DataFrame:
     """Apply the Executive-page filters to a transactions frame."""
     work = frame
@@ -153,7 +155,7 @@ def _apply_executive_filters(
         target = filing_doc_id.strip()
         if target and "doc_id" in work.columns:
             work = work.loc[work["doc_id"].astype(str) == target]
-    work = filter_by_lookback(work, lookback=lookback, quarters=quarters)
+    work = filter_by_lookback(work, lookback=lookback, quarters=quarters, months=months)
     if transaction_type:
         tokens = [t.strip() for t in transaction_type.split(",") if t.strip()]
         if tokens and "transaction_type" in work.columns:
@@ -237,11 +239,7 @@ def executive_filings(_user: str = Depends(require_auth)) -> dict[str, Any]:
 
 @router.get("/transactions")
 def executive_transactions(
-    lookback: int | None = Query(
-        None,
-        ge=0,
-        description="Lookback window in years (0/None = all time).",
-    ),
+    lookback: str | None = Query(None, description=LOOKBACK_DESCRIPTION),
     quarters: str | None = Query(
         None,
         description="Comma-separated quarters (1-4). Omit for all quarters.",
@@ -272,15 +270,13 @@ def executive_transactions(
     """
     frame, source = _executive_transactions_frame()
     years_all = available_years(frame)
-    parsed_quarters: list[int] | None = None
-    if quarters:
-        parsed_quarters = [int(x) for x in quarters.split(",") if x.strip().isdigit() and 1 <= int(x) <= 4]
-        parsed_quarters = parsed_quarters or None
-    normalized_lookback = None if lookback in (None, 0) else lookback
+    parsed_quarters = parse_quarters(quarters)
+    normalized_lookback, months = parse_lookback(lookback)
 
     filtered = _apply_executive_filters(
         frame,
         lookback=normalized_lookback,
+        months=months,
         quarters=parsed_quarters,
         transaction_type=transaction_type,
         owner_type=owner_type,

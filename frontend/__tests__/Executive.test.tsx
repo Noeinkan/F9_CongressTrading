@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FilterProvider } from "@/components/FilterContext";
 import { Executive } from "@/routes/Executive";
 
 const useExecutiveFilers = vi.fn();
@@ -145,7 +146,9 @@ function renderExecutive(initialEntries = ["/executive"]) {
     <QueryClientProvider client={client}>
       <MantineProvider>
         <MemoryRouter initialEntries={initialEntries}>
-          <Executive />
+          <FilterProvider>
+            <Executive />
+          </FilterProvider>
         </MemoryRouter>
       </MantineProvider>
     </QueryClientProvider>,
@@ -189,12 +192,12 @@ describe("Executive route", () => {
     expect(within(table).getByText("approved")).toBeInTheDocument();
   });
 
-  it("exposes the lookback and transaction-type filters", async () => {
+  it("exposes the transaction-type filters; the period comes from the top bar", async () => {
     renderExecutive();
     await waitFor(() => {
-      expect(screen.getByTestId("executive-lookback")).toBeInTheDocument();
+      expect(screen.getByTestId("executive-type-filter")).toBeInTheDocument();
     });
-    expect(screen.getByTestId("executive-lookback")).toBeInTheDocument();
+    expect(screen.queryByTestId("executive-lookback")).not.toBeInTheDocument();
     expect(screen.getByTestId("executive-type-filter")).toBeInTheDocument();
     expect(screen.getByTestId("executive-filing-filter")).toBeInTheDocument();
     expect(screen.getByTestId("executive-owner-filter")).toBeInTheDocument();
@@ -215,10 +218,22 @@ describe("Executive route", () => {
       expect(screen.getByTestId("executive-page")).toBeInTheDocument();
     });
     const withAll = useExecutiveTransactions.mock.calls.find((call) => {
-      const p = call[0] as { lookback?: number | null } | undefined;
+      const p = call[0] as { lookback?: string | null } | undefined;
       return p != null && p.lookback === null;
     });
     expect(withAll).toBeTruthy();
+  });
+
+  it("passes the shared time frame from the URL to the API", async () => {
+    renderExecutive(["/executive?lookback=6m"]);
+    await waitFor(() => {
+      expect(screen.getByTestId("executive-page")).toBeInTheDocument();
+    });
+    const with6m = useExecutiveTransactions.mock.calls.find((call) => {
+      const p = call[0] as { lookback?: string | null } | undefined;
+      return p?.lookback === "6m";
+    });
+    expect(with6m).toBeTruthy();
   });
 
   it("renders monthly activity and owner charts when analytics are present", async () => {
