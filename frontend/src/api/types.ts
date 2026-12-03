@@ -465,6 +465,140 @@ export type PatternsSummaryResponse = {
   bipartisan: PatternsBipartisanRow[];
 };
 
+/** Thresholds behind /api/patterns/behaviour (env defaults + query overrides). */
+export type BehaviourThresholds = {
+  baseline_days: number;
+  min_baseline_trades: number;
+  size_multiple: number;
+  min_flag_amount: number;
+  direction_share: number;
+  min_direction_trades: number;
+  burst_days: number;
+  burst_multiple: number;
+  burst_min_trades: number;
+  cluster_window_days: number;
+  cluster_min_members: number;
+  cluster_surprise: number;
+};
+
+export type BehaviourTradeRow = {
+  member: string;
+  chamber?: string;
+  party?: string;
+  ticker: string;
+  issuer_name?: string;
+  direction: "buy" | "sell";
+  transaction_type_label?: string;
+  transaction_date: string | null;
+  known_date: string | null;
+  amount_range_raw?: string;
+  owner_type?: string;
+  score: number;
+  level: string;
+  size_flag: boolean;
+  direction_flag: boolean;
+  burst_flag: boolean;
+  size_ratio: number | null;
+  baseline_trades: number;
+  baseline_typical_size: number | null;
+  baseline_buy_share: number | null;
+  explanation: string;
+};
+
+export type BehaviourBurstRow = {
+  member: string;
+  chamber?: string;
+  party?: string;
+  known_date: string | null;
+  recent_trades: number;
+  expected_trades: number;
+  pace_multiple: number;
+  trades_disclosed: number;
+  buys: number;
+  sells: number;
+  tickers: string;
+  explanation: string;
+};
+
+export type BehaviourClusterRow = {
+  ticker: string;
+  direction: "buy" | "sell";
+  members: number;
+  member_names: string;
+  trades: number;
+  date_from: string | null;
+  date_to: string | null;
+  detected_on: string | null;
+  expected_members: number;
+  surprise: number;
+  evidence: "Unusual timing" | "Common overlap" | "Not enough history";
+  parties: string;
+  unusually_large_trades: number;
+  explanation: string;
+};
+
+export type BehaviourResponse = {
+  ready: boolean;
+  as_of: string | null;
+  window_days: number;
+  thresholds: BehaviourThresholds;
+  summary: {
+    trades_checked: number;
+    trades_with_history: number;
+    unusual_trades: number;
+    busy_spells: number;
+    clusters_unusual: number;
+    clusters_common: number;
+    clusters_no_history: number;
+    members_checked: number;
+    members_with_history: number;
+  };
+  notes: { method: string; holdings: string; coordination: string };
+  unusual_trades: BehaviourTradeRow[];
+  busy_spells: BehaviourBurstRow[];
+  shared_timing: BehaviourClusterRow[];
+};
+
+export type BehaviourBacktestGroup = {
+  group: string;
+  description: string;
+  trades: number;
+  with_prices: number;
+  excluded_price_glitches: number;
+  avg_move_pct: number | null;
+  median_move_pct: number | null;
+  went_their_way_pct: number | null;
+};
+
+export type BehaviourBacktestResponse = {
+  ready: boolean;
+  start: string;
+  end: string;
+  horizon_days: number;
+  thresholds: BehaviourThresholds;
+  groups: BehaviourBacktestGroup[];
+  note: string;
+};
+
+export type BehaviourParams = PeriodParams & {
+  window_days?: number;
+  as_of?: string;
+  size_multiple?: number;
+  cluster_window_days?: number;
+  cluster_min_members?: number;
+  cluster_surprise?: number;
+};
+
+export type BehaviourBacktestParams = PeriodParams & {
+  start?: string;
+  end?: string;
+  horizon_days?: number;
+  size_multiple?: number;
+  cluster_window_days?: number;
+  cluster_min_members?: number;
+  cluster_surprise?: number;
+};
+
 export type MembersLeaderboardRow = {
   member: string;
   trades: number;

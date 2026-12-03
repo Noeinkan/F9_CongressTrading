@@ -1,5 +1,6 @@
 """Patterns route: committee relevance, coordinated trades, call/put,
-volume anomalies, and bipartisan activity.
+volume anomalies, bipartisan activity, and behaviour vs each politician's own
+12-month history (``/behaviour``, ``/behaviour_backtest``).
 
 Reproduces the analytics surface of ``src/dashboard_pages/patterns.py`` as
 plain JSON. The pure pandas helpers live in :mod:`src.api._patterns_analytics`
@@ -11,8 +12,10 @@ from __future__ import annotations
 from typing import Any
 
 import pandas as pd
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
+from .._behaviour_analytics import backtest_payload, behaviour_payload
+from .._behaviour_baseline import BehaviourThresholds
 from .._constants import COMMITTEE_SECTOR_MAP
 from .._patterns_analytics import (
     bipartisan_tickers,
@@ -236,6 +239,102 @@ def patterns_summary(
         min_members=min_members,
         coordinated_limit=coordinated_limit,
     )
+
+
+def _thresholds(
+    size_multiple: float | None,
+    min_baseline_trades: int | None,
+    cluster_window_days: int | None,
+    cluster_min_members: int | None,
+    cluster_surprise: float | None,
+) -> BehaviourThresholds:
+    """Env defaults (``CONGRESS_PATTERNS_*``), then any query-string override."""
+    return BehaviourThresholds.from_env().with_overrides(
+        size_multiple=size_multiple,
+        min_baseline_trades=min_baseline_trades,
+        cluster_window_days=cluster_window_days,
+        cluster_min_members=cluster_min_members,
+        cluster_surprise=cluster_surprise,
+    )
+
+
+def _parse_day(raw: str | None, name: str) -> pd.Timestamp | None:
+    if not raw:
+        return None
+    ts = pd.to_datetime(raw, errors="coerce")
+    if pd.isna(ts):
+        raise HTTPException(status_code=422, detail=f"Invalid {name} '{raw}' (use YYYY-MM-DD).")
+    return pd.Timestamp(ts).normalize()
+
+
+_SIZE_Q = Query(None, ge=1.5, le=50, description="Flag trades this many times the typical size.")
+_MIN_BASE_Q = Query(None, ge=2, le=100, description="Trades needed before a baseline counts.")
+_CL_WINDOW_Q = Query(None, ge=1, le=90, description="Shared-timing window in days.")
+_CL_MEMBERS_Q = Query(None, ge=2, le=10, description="Politicians needed for a cluster.")
+_CL_SURPRISE_Q = Query(None, ge=1, le=100, description="Observed / expected politicians for 'unusual'.")
+
+
+@router.get("/behaviour")
+def behaviour(
+    s: Slice = Depends(get_slice),
+    window_days: int = Query(90, ge=7, le=730, description="Trades made public in this many days."),
+    as_of: str | None = Query(None, description="YYYY-MM-DD: view the page as it was on this day."),
+    limit: int = Query(100, ge=1, le=500),
+    size_multiple: float | None = _SIZE_Q,
+    min_baseline_trades: int | None = _MIN_BASE_Q,
+    cluster_window_days: int | None = _CL_WINDOW_Q,
+    cluster_min_members: int | None = _CL_MEMBERS_Q,
+    cluster_surprise: float | None = _CL_SURPRISE_Q,
+    _user: str = Depends(require_auth),
+) -> dict[str, Any]:
+    """Trades unusual for the politician making them, and shared timing across politicians."""
+    thresholds = _thresholds(
+        size_multiple, min_baseline_trades, cluster_window_days, cluster_min_members, cluster_surprise
+    )
+    if not s.ready:
+        return {"ready": False, **behaviour_payload(s.transactions.iloc[:0], thresholds, window_days=window_days)}
+    payload = behaviour_payload(
+        s.transactions,
+        thresholds,
+        window_days=window_days,
+        as_of=_parse_day(as_of, "as_of"),
+        allowed_index=s.filtered.index,
+        limit=limit,
+    )
+    return {"ready": True, **payload}
+
+
+@router.get("/behaviour_backtest")
+def behaviour_backtest(
+    s: Slice = Depends(get_slice),
+    start: str | None = Query(None, description="First disclosure date (YYYY-MM-DD). Default: 2 years before end."),
+    end: str | None = Query(None, description="Last disclosure date (YYYY-MM-DD). Default: latest disclosure."),
+    horizon_days: int = Query(30, ge=5, le=365, description="Days after disclosure to measure the price move."),
+    size_multiple: float | None = _SIZE_Q,
+    min_baseline_trades: int | None = _MIN_BASE_Q,
+    cluster_window_days: int | None = _CL_WINDOW_Q,
+    cluster_min_members: int | None = _CL_MEMBERS_Q,
+    cluster_surprise: float | None = _CL_SURPRISE_Q,
+    _user: str = Depends(require_auth),
+) -> dict[str, Any]:
+    """Post-disclosure price moves of flagged vs ordinary trades (no look-ahead)."""
+    thresholds = _thresholds(
+        size_multiple, min_baseline_trades, cluster_window_days, cluster_min_members, cluster_surprise
+    )
+    frame = s.transactions
+    end_ts = _parse_day(end, "end")
+    if end_ts is None:
+        latest = pd.to_datetime(frame["filing_date"], errors="coerce").max() if not frame.empty else pd.NaT
+        end_ts = pd.Timestamp(latest).normalize() if pd.notna(latest) else pd.Timestamp.today().normalize()
+    start_ts = _parse_day(start, "start")
+    if start_ts is None:
+        start_ts = end_ts - pd.DateOffset(years=2)
+    if start_ts > end_ts:
+        raise HTTPException(status_code=422, detail="start must be on or before end.")
+    return {
+        "ready": s.ready,
+        **backtest_payload(frame, thresholds, start=start_ts, end=end_ts, horizon_days=horizon_days),
+    }
 
 
 @router.get("/committee_relevant")

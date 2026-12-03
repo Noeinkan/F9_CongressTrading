@@ -7,6 +7,7 @@ import {
   usePatternsSummary,
 } from "@/api/patterns";
 import type { PatternsCoordinatedRow } from "@/api/types";
+import { BehaviourPatterns } from "@/components/BehaviourPatterns";
 import { CallPutAreaChart } from "@/components/CallPutAreaChart";
 import { CallPutRatioChart } from "@/components/CallPutRatioChart";
 import { ChartCard } from "@/components/ChartCard";
@@ -315,6 +316,8 @@ export function Patterns() {
               </Text>
             ) : null}
           </ChartCard>
+
+          <BehaviourPatterns periodParams={periodParams} windowDays={windowDays} />
 
           <ChartCard collapsible title={COPY.patterns.sectorHeatmap} testId="patterns-sector-heatmap">
             <Text size="sm" c="dimmed" mb="sm">

@@ -206,6 +206,12 @@ def build_parser() -> argparse.ArgumentParser:
     export_review = sub.add_parser("export-review-csv", help="Esporta CSV delle transazioni da revisionare")
     export_review.add_argument("--out", type=Path, default=Path("data/review_queue.csv"))
 
+    export_behaviour = sub.add_parser(
+        "export-behaviour-patterns",
+        help="Write unusual trades, busy spells and shared-timing clusters vs each politician's 12-month history",
+    )
+    export_behaviour.add_argument("--out-dir", type=Path, default=Path("data"))
+
     rr = sub.add_parser(
         "re-resolve-tickers",
         help="Ricalcola ticker/issuer su tutte le transazioni SQLite (no re-parse PDF; usa testo disclosure + cache/API)",
@@ -431,6 +437,10 @@ def main() -> None:
         export_fd_csv(args.out)
     elif args.command == "export-review-csv":
         export_review_csv(args.out)
+    elif args.command == "export-behaviour-patterns":
+        from .patterns_export import export_behaviour_patterns
+
+        print(export_behaviour_patterns(args.out_dir))
     elif args.command == "warm-polygon-price-cache":
         from datetime import date as date_cls
 

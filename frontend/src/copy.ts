@@ -64,5 +64,20 @@ export const COPY = {
     bipartisan: "Bipartisan trades",
     bipartisanEmpty:
       "No bipartisan ticker overlap in this window. Try a longer lookback window, or run enrich-member-parties if party data is missing.",
+    behaviour: "Unusual for the politician",
+    behaviourCaption:
+      "Trades made public in the lookback window, each compared with the same politician's own trading in the 12 months before it. Unusual is not the same as wrong: it means worth a closer look.",
+    behaviourEmpty: "No trade in this window stands out against the politician's own history.",
+    behaviourSpellsTitle: "Busy spells",
+    behaviourSpellsEmpty: "Nobody traded far above their usual pace in this window.",
+    sharedTiming: "Same stock, same time",
+    sharedTimingCaption:
+      "Several politicians trading one stock in the same direction within a short window, compared with how often that stock is normally traded together.",
+    sharedTimingEmpty: "No shared-timing clusters became public in this window.",
+    backtest: "Backtest: what happened after disclosure",
+    backtestCaption:
+      "Replays the rules over past disclosures using only what was public on each day, then measures the price move from the first trading day after each disclosure.",
+    sensitivity: "Sensitivity",
+    asOf: "View as it was on",
   },
 } as const;

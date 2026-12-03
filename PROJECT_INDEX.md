@@ -17,7 +17,8 @@ For CLI commands, data model, and conventions see **AGENTS.md**.
 | `member_parties.py` | Legislators map: name → party/state matcher, party backfill + API overlay |
 | `member_states.py` | State + party for PTR-created members (FD metadata by `doc_id`, else legislators map) |
 | `member_names.py` | Filer name for unreadable House PTR headers (FD metadata by `doc_id`); renames doc-number members |
-| `post_ingest.py` | Exports + Telegram alerts + digest after an ingest; final phase of the Refresh job |
+| `post_ingest.py` | Exports + behaviour patterns + Telegram alerts + digest after an ingest; final phase of the Refresh job |
+| `patterns_export.py` | Nightly `data/behaviour_*.csv` (unusual trades, busy spells, shared timing) |
 | `pytest_leftovers.py` | One-shot cleanup of old test-run rows in the real DB; called from `ingest-all` |
 | `re_resolve_tickers.py` | Re-resolve ticker/issuer on existing SQLite transactions |
 | `ingest_senate.py` | Senate PTR ingest pipeline |
@@ -70,6 +71,10 @@ the dashboard describe a trade identically.
 | `_sparklines.py` | Monthly series, KPI sparklines, MoM delta |
 | `_home_analytics.py` | Home page analytics |
 | `_patterns_analytics.py` | Pattern detection, breakdowns, committee relevance |
+| `_behaviour_baseline.py` | Per-politician 12-month baseline, size/direction/pace flags, plain-English wording, `BehaviourThresholds` |
+| `_behaviour_timing.py` | Shared-timing clusters vs the stock's usual overlap (never called coordination) |
+| `_behaviour_backtest.py` | Post-disclosure price moves, flagged vs ordinary |
+| `_behaviour_analytics.py` | Facade + memo shared by page, nightly export and backtest |
 | `_signed_amounts.py` | Column-wise signed notional / floor / ceiling (fast path of the per-row rules) |
 | `_tickers_analytics.py` | Ticker leaderboard, profile, price overlay |
 | `_executive_analytics.py` | Executive (OGE) summary, monthly timeline, by-owner breakdown |
@@ -158,6 +163,7 @@ the dashboard describe a trade identically.
 | `MemberLink.tsx` / `TickerLink.tsx` | In-app entity links |
 | `MemberNamesLinks.tsx` | Comma-separated member links |
 | `DirectionBadge.tsx` | Buy/sell/other badge |
+| `BehaviourPatterns.tsx` | Patterns cards: unusual for the politician, same stock same time, backtest |
 | `PillStrip.tsx` | Horizontal filter/selection pills |
 | `AmountRangeFilter.tsx` | Amount low/high filter control |
 | `FilterContext.tsx` | Shared period/lookback slice for pages |

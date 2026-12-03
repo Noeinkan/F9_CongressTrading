@@ -11,12 +11,79 @@ import { coordinatedOptionKey, Patterns } from "@/routes/Patterns";
 const usePatternsSummary = vi.fn();
 const usePatternsCommitteeRelevant = vi.fn();
 const usePatternsCoordinatedTransactions = vi.fn();
+const usePatternsBehaviour = vi.fn();
+const usePatternsBehaviourBacktest = vi.fn();
 
 vi.mock("@/api/patterns", () => ({
   usePatternsSummary: (...args: unknown[]) => usePatternsSummary(...args),
   usePatternsCommitteeRelevant: (...args: unknown[]) => usePatternsCommitteeRelevant(...args),
   usePatternsCoordinatedTransactions: (...args: unknown[]) => usePatternsCoordinatedTransactions(...args),
+  usePatternsBehaviour: (...args: unknown[]) => usePatternsBehaviour(...args),
+  usePatternsBehaviourBacktest: (...args: unknown[]) => usePatternsBehaviourBacktest(...args),
 }));
+
+const behaviour = {
+  ready: true,
+  as_of: "2026-07-02",
+  window_days: 90,
+  thresholds: { size_multiple: 4 },
+  summary: {
+    trades_checked: 306,
+    trades_with_history: 242,
+    unusual_trades: 1,
+    busy_spells: 0,
+    clusters_unusual: 1,
+    clusters_common: 0,
+    clusters_no_history: 0,
+    members_checked: 26,
+    members_with_history: 16,
+  },
+  notes: {
+    method: "Each trade is compared with the same politician's trades.",
+    holdings: "Politicians' full holdings are not tracked here.",
+    coordination: "This shows only that the trades happened close together.",
+  },
+  unusual_trades: [
+    {
+      member: "Alice",
+      ticker: "NVDA",
+      direction: "buy",
+      transaction_type_label: "Purchase",
+      transaction_date: "2026-06-01",
+      known_date: "2026-06-20",
+      amount_range_raw: "$250,001 - $500,000",
+      score: 70,
+      level: "Very unusual",
+      size_flag: true,
+      direction_flag: false,
+      burst_flag: false,
+      size_ratio: 46.9,
+      baseline_trades: 11,
+      baseline_typical_size: 8000.5,
+      baseline_buy_share: 1,
+      explanation: "They bought $250,001 - $500,000 of NVDA, about 47 times their typical trade.",
+    },
+  ],
+  busy_spells: [],
+  shared_timing: [
+    {
+      ticker: "RARE",
+      direction: "buy",
+      members: 3,
+      member_names: "Ann, Ben, Cal",
+      trades: 3,
+      date_from: "2026-03-03",
+      date_to: "2026-03-07",
+      detected_on: "2026-04-02",
+      expected_members: 0.2,
+      surprise: 12,
+      evidence: "Unusual timing",
+      parties: "Democrat, Republican",
+      unusually_large_trades: 0,
+      explanation: "3 politicians bought RARE between 03 Mar and 07 Mar 2026.",
+    },
+  ],
+};
 
 vi.mock("echarts-for-react", () => ({
   default: () => <div data-testid="echarts-mock" />,
@@ -96,6 +163,27 @@ describe("Patterns route", () => {
     usePatternsSummary.mockReturnValue({ data: sample, isLoading: false, isError: false });
     usePatternsCommitteeRelevant.mockReturnValue({ data: { rows: [] }, isLoading: false, isError: false });
     usePatternsCoordinatedTransactions.mockReturnValue({ data: { rows: [] }, isLoading: false, isError: false });
+    usePatternsBehaviour.mockReturnValue({ data: behaviour, isLoading: false, isError: false });
+    usePatternsBehaviourBacktest.mockReturnValue({ data: undefined, isFetching: false, isError: false });
+  });
+
+  it("shows trades unusual for the politician and shared timing with its caveat", async () => {
+    renderPatterns();
+    await waitFor(() => screen.getByTestId("patterns-behaviour-table"));
+    expect(screen.getByText("Very unusual · 70")).toBeInTheDocument();
+    expect(screen.getByText(/47 times their typical trade/)).toBeInTheDocument();
+    expect(screen.getByTestId("patterns-shared-timing-table")).toBeInTheDocument();
+    expect(screen.getByTestId("patterns-shared-timing-note")).toHaveTextContent("Timing is not proof of coordination");
+    // The backtest is lazy: nothing runs until the button is pressed.
+    expect(usePatternsBehaviourBacktest.mock.calls.at(-1)?.[1]).toBe(false);
+  });
+
+  it("passes the window and sensitivity to the behaviour query", async () => {
+    renderPatterns();
+    await waitFor(() => screen.getByTestId("patterns-behaviour-table"));
+    const params = usePatternsBehaviour.mock.calls.at(-1)?.[0];
+    expect(params).toMatchObject({ window_days: 90 });
+    expect(params.size_multiple).toBeUndefined();
   });
 
   it("renders patterns sections", async () => {

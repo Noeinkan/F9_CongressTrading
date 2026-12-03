@@ -7,7 +7,9 @@ from src import post_ingest
 from src.notify.service import STATUS_FAILED, STATUS_SENT, RunOutcome
 
 
-def _patch(monkeypatch, tmp_path: Path, *, alerts=None, digest=None, exports_fail=False):
+def _patch(
+    monkeypatch, tmp_path: Path, *, alerts=None, digest=None, exports_fail=False, patterns_fail=False
+):
     written: list[str] = []
     digest_calls: list[bool] = []
 
@@ -16,8 +18,15 @@ def _patch(monkeypatch, tmp_path: Path, *, alerts=None, digest=None, exports_fai
             raise PermissionError("locked by Excel")
         written.append(path.name)
 
+    def patterns(out_dir: Path) -> str:
+        if patterns_fail:
+            raise ValueError("bad frame")
+        written.append("behaviour_patterns")
+        return "3 unusual trades, 1 busy spells, 2 shared-timing clusters"
+
     for name in ("export_csv", "export_fd_csv", "export_review_csv"):
         monkeypatch.setattr(f"src.export_csv.{name}", exporter)
+    monkeypatch.setattr("src.patterns_export.export_behaviour_patterns", patterns)
     monkeypatch.setattr(post_ingest, "DATA_DIR", tmp_path)
     monkeypatch.setattr(
         "src.notify.service.run_event_notifications",
@@ -47,13 +56,21 @@ def test_runs_exports_alerts_then_forced_digest(monkeypatch, tmp_path):
         progress_hook=lambda label, done, total, unit="": progress.append((label, done, total)),
     )
 
-    assert [done for _label, done, _total in progress] == [0, 1, 2, 3]
-    assert written == ["congress_trades.csv", "fd_filings.csv", "review_queue.csv"]
+    assert [done for _label, done, _total in progress] == [0, 1, 2, 3, 4]
+    assert written == ["congress_trades.csv", "fd_filings.csv", "review_queue.csv", "behaviour_patterns"]
     assert digest_calls == [(True, 12)]
+    assert summary["patterns"].startswith("3 unusual trades")
     assert summary["alerts"] == "sent - 2 event(s)"
     assert summary["digest"] == "sent - weekly digest"
     assert summary["digest_sent_at"] == "2026-09-12T14:02:00Z"
-    assert [line.split(":")[0] for line in lines] == ["exports", "alerts", "digest"]
+    assert [line.split(":")[0] for line in lines] == ["exports", "patterns", "alerts", "digest"]
+
+
+def test_a_failing_patterns_step_still_sends_alerts(monkeypatch, tmp_path):
+    _patch(monkeypatch, tmp_path, patterns_fail=True)
+    summary = post_ingest.run_post_ingest(force_digest=False, log=lambda _line: None)
+    assert summary["patterns"].startswith("failed - ValueError")
+    assert summary["alerts"] == "sent - 2 event(s)"
 
 
 def test_a_failing_step_does_not_stop_the_others(monkeypatch, tmp_path):

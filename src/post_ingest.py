@@ -1,8 +1,9 @@
-"""What happens after the data is in: CSV exports, then Telegram.
+"""What happens after the data is in: CSV exports, behaviour patterns, then Telegram.
 
 The sidebar Refresh button (``src/api/jobs.py``) calls this once its ingest
 finishes, so a click ends the same way a night does: the CSVs match the
-database, trades that arrived since the last message go out as alerts, and the
+database, the behaviour-vs-history files are rebuilt (``src/patterns_export.py``),
+trades that arrived since the last message go out as alerts, and the
 7-day digest follows (unless one went out in the last
 ``REFRESH_DIGEST_COOLDOWN_HOURS``). ``scripts/nightly_ingest.sh`` runs the same steps as
 separate CLI commands, where the digest still waits for its weekday.
@@ -38,6 +39,12 @@ def _exports() -> str:
     for filename, function_name in _EXPORTS.items():
         getattr(exporters, function_name)(DATA_DIR / filename)
     return f"wrote {', '.join(_EXPORTS)}"
+
+
+def _patterns() -> str:
+    from .patterns_export import export_behaviour_patterns
+
+    return export_behaviour_patterns(DATA_DIR)
 
 
 def _alerts() -> str:
@@ -86,6 +93,7 @@ def run_post_ingest(
     """
     steps: list[tuple[str, str, Callable[[], str]]] = [
         ("exports", "Writing CSV exports", _exports),
+        ("patterns", "Comparing trades with each politician's history", _patterns),
         ("alerts", "Sending Telegram alerts", _alerts),
         (
             "digest",

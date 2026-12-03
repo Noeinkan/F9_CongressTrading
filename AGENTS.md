@@ -65,6 +65,7 @@ All CLI: **`python -m src.main <command>`** from repo root.
 | `export-fd-csv` | FD report CSV |
 
 | `export-review-csv` | Review queue CSV |
+| `export-behaviour-patterns` | Unusual trades, busy spells and shared-timing clusters vs each politician's 12-month history → `data/behaviour_*.csv` (PATTERNS_ROADMAP.md §3) |
 
 | `re-resolve-tickers` | Re-resolve ticker/issuer on all SQLite transactions without re-parsing PDFs; uses disclosure text + cache/API (`--clear-asset-cache`) |
 
@@ -128,7 +129,7 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 | `member_parties.py` | congress-legislators map (`data/legislators_parties.json`): name → party/state matcher, `enrich-member-parties` backfill, API party overlay |
 | `member_states.py` | State + party for PTR-created members (PTRs carry no state): from `fd_filings` by `doc_id`, else the legislators map; runs at PTR ingest and as a backfill at the start of `ingest_house` |
 | `member_names.py` | House PTRs whose PDF header has no filer name: name from `fd_filings` by `doc_id` (never the document number); renames legacy doc-number members at the start of `ingest_house` |
-| `post_ingest.py` | After an ingest: CSV exports, Telegram alerts, digest. Last phase of the sidebar Refresh job (digest on any weekday, skipped if one went out in the last 12 h; `POST /api/admin/send-digest` resends on request); no step can fail the job |
+| `post_ingest.py` | After an ingest: CSV exports, behaviour patterns (`patterns_export.py`), Telegram alerts, digest. Last phase of the sidebar Refresh job (digest on any weekday, skipped if one went out in the last 12 h; `POST /api/admin/send-digest` resends on request); no step can fail the job |
 | `pytest_leftovers.py` | Deletes rows an old test run wrote into the real DB (paths under `pytest-of-*`); run by `ingest-all` only, never inside `ingest_house`, so tests can't delete their own rows |
 | `re_resolve_tickers.py` | Re-resolve ticker/issuer on existing SQLite transactions |
 
@@ -185,6 +186,7 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 | `_sparklines.py` | KPI sparkline aggregation |
 
 | `_home_analytics.py`, `_patterns_analytics.py`, `_tickers_analytics.py` | Page analytics |
+| `_behaviour_baseline.py`, `_behaviour_timing.py`, `_behaviour_backtest.py`, `_behaviour_analytics.py` | Behaviour vs own 12-month history, shared timing, point-in-time backtest (`/api/patterns/behaviour*`) |
 
 | `_executive_analytics.py` | Executive (OGE) page analytics |
 | `_senate_analytics.py` | Senate page analytics (timeliness, filings list, coverage); overview figures reuse `home_summary` |

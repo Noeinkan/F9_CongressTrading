@@ -3,6 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "./client";
 import { buildPatternsSearch, buildPeriodSearch } from "./params";
 import type {
+  BehaviourBacktestParams,
+  BehaviourBacktestResponse,
+  BehaviourParams,
+  BehaviourResponse,
   PatternsCoordinatedTxRow,
   PatternsParams,
   PatternsSummaryResponse,
@@ -29,6 +33,34 @@ export function usePatternsCommitteeRelevant(member: string | null, params?: Per
       );
     },
     enabled: normalized.length > 0,
+  });
+}
+
+/** Period params plus any extra defined keys, as one query string. */
+function behaviourSearch(params: Record<string, string | number | null | undefined> & PeriodParams): string {
+  const search = new URLSearchParams(buildPeriodSearch(params).replace(/^\?/, ""));
+  for (const [key, value] of Object.entries(params)) {
+    if (key === "lookback" || key === "quarters" || key === "chamber") continue;
+    if (value !== undefined && value !== null && value !== "") search.set(key, String(value));
+  }
+  const qs = search.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export function usePatternsBehaviour(params: BehaviourParams) {
+  return useQuery({
+    queryKey: ["patterns", "behaviour", params],
+    queryFn: () => apiFetch<BehaviourResponse>(`/api/patterns/behaviour${behaviourSearch(params)}`),
+  });
+}
+
+/** Lazy: the backtest only runs once the user asks for it (``enabled``). */
+export function usePatternsBehaviourBacktest(params: BehaviourBacktestParams, enabled: boolean) {
+  return useQuery({
+    queryKey: ["patterns", "behaviour_backtest", params],
+    queryFn: () =>
+      apiFetch<BehaviourBacktestResponse>(`/api/patterns/behaviour_backtest${behaviourSearch(params)}`),
+    enabled,
   });
 }
 

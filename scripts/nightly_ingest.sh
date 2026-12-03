@@ -101,6 +101,12 @@ notify_rc=0
   echo "--- export-review-csv ---"
   "$PYTHON" -m src.main export-review-csv
 
+  # Behaviour vs each politician's own 12-month history (PATTERNS_ROADMAP.md §3).
+  # Best-effort: the data is already on disk and the Patterns page computes the
+  # same thing live, so a failure here must not cost tonight's alerts.
+  echo "--- export-behaviour-patterns ---"
+  "$PYTHON" -m src.main export-behaviour-patterns || echo "behaviour patterns: export failed; ingest still succeeded"
+
   # Notifications run after the data is on disk, and their failures are
   # collected rather than fatal: the ingest already succeeded, and a Telegram
   # outage must not make the night look like a data failure. The non-zero exit
