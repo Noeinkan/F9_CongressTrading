@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 
 from src.notify.digest import compute_digest_stats, render_digest
 from src.notify.events import KIND_CLUSTER, KIND_LARGE, KIND_LATE, Event
 from src.notify.format import render_event_message
 from src.notify.links import DashboardLinks, anchor
 from src.notify.money import compact_usd, disclosed_range
+from src.notify.settings import load_settings
 
 LINKS = DashboardLinks("https://dash.example/")
 
@@ -85,6 +87,9 @@ def test_rows_from_one_filing_share_one_member_heading():
     text = render_event_message(events, new_row_count=2, links=LINKS)
     assert text.count("Rep. Kevin Hern (R-OK)") == 1
     assert text.count(">PDF</a>") == 1
+    assert text.count(
+        '<a href="https://dash.example/members?member=Hon.%20Kevin%20Hern">Dashboard</a>'
+    ) == 1
     assert "🔴 Sell" in text
     assert 'href="https://dash.example/tickers?ticker=TXN"' in text
     assert 'href="https://dash.example/members?member=Hon.%20Kevin%20Hern"' in text
@@ -105,7 +110,7 @@ def test_senate_filing_without_pdf_still_links_the_member():
     )
     text = render_event_message([senate], new_row_count=1, links=LINKS)
     assert ">PDF</a>" not in text
-    assert 'href="https://dash.example/members?member=Tommy%20Tuberville"' in text
+    assert 'href="https://dash.example/members?member=Tommy%20Tuberville">Dashboard</a>' in text
 
 
 def test_message_without_dashboard_url_still_renders_names():
@@ -113,6 +118,7 @@ def test_message_without_dashboard_url_still_renders_names():
     assert "Rep. Kevin Hern (R-OK)" in text
     assert "dash.example" not in text
     assert "dashboard</a>" not in text
+    assert "Dashboard</a>" not in text
 
 
 def test_long_filing_is_trimmed_with_a_count():
@@ -169,7 +175,20 @@ def test_overflow_points_to_the_full_list():
     assert 'href="https://dash.example/raw">Full list</a>' in text
 
 
-def test_cluster_links_the_ticker_and_each_member():
+@pytest.mark.parametrize(
+    ("configured", "expected_base"),
+    [
+        (None, "https://congress.noeinsolutions.com"),
+        ("", "https://congress.noeinsolutions.com"),
+        ("congress.noeinsolutions.com", "https://congress.noeinsolutions.com"),
+        ("https://dash.example/", "https://dash.example"),
+    ],
+)
+def test_cluster_links_the_ticker_and_each_member(monkeypatch, configured, expected_base):
+    if configured is None:
+        monkeypatch.delenv("CONGRESS_DASHBOARD_URL", raising=False)
+    else:
+        monkeypatch.setenv("CONGRESS_DASHBOARD_URL", configured)
     cluster = Event(
         kind=KIND_CLUSTER,
         title="Coordinated buy · NVDA — 3 members",
@@ -181,9 +200,12 @@ def test_cluster_links_the_ticker_and_each_member():
         direction="buy",
         members=("Hon. Alice Example", "Bob Example", "Carol Example"),
     )
-    text = render_event_message([cluster], new_row_count=1, links=LINKS)
-    assert 'tickers?ticker=NVDA">NVDA</a>' in text
-    assert 'members?member=Hon.%20Alice%20Example">Alice Example</a>' in text
+    links = DashboardLinks(load_settings().dashboard_url)
+    text = render_event_message([cluster], new_row_count=1, links=links)
+    assert f'href="{expected_base}/tickers?ticker=NVDA">NVDA</a>' in text
+    assert f'href="{expected_base}/members?member=Hon.%20Alice%20Example">Alice Example</a>' in text
+    assert f'href="{expected_base}/members?member=Bob%20Example">Bob Example</a>' in text
+    assert f'href="{expected_base}/members?member=Carol%20Example">Carol Example</a>' in text
     assert "3 members" in text
 
 

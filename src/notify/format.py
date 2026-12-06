@@ -114,7 +114,11 @@ def _render_filing(group: list[Event], links: DashboardLinks) -> list[str]:
     # the visitor accepts its terms, so a deep link lands on its home page.
     # The member link above is their way into the detail.
     pdf = anchor(first.url, "PDF") if first.url else ""
-    out = [f"• {_joined([f'<b>{name}</b>', escape(f'filed {first.filed}'), pdf])}"]
+    # A bold name does not read as a link in Telegram, so the member page also
+    # gets an explicit label next to the PDF.
+    member_url = links.member(first.member)
+    dashboard = anchor(member_url, "Dashboard") if member_url else ""
+    out = [f"• {_joined([f'<b>{name}</b>', escape(f'filed {first.filed}'), pdf, dashboard])}"]
 
     lines: dict[tuple[str, str], list[Event]] = {}
     for event in group:

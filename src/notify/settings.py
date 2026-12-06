@@ -11,12 +11,26 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 # Imported for its side effect: src/config.py calls load_dotenv() at import
 # time. Without this, reaching the notifier by any route that does not go
 # through the CLI (a systemd unit calling the module, a one-off python -c) would
 # read an empty environment and report "not configured" even with a filled .env.
 from .. import config as _config  # noqa: F401
+
+DEFAULT_DASHBOARD_URL = "https://congress.noeinsolutions.com"
+
+
+def _dashboard_url() -> str:
+    configured = (os.getenv("CONGRESS_DASHBOARD_URL") or "").strip()
+    try:
+        url = urlsplit(configured)
+        if url.scheme in {"http", "https"} and url.hostname and not (url.query or url.fragment):
+            return configured
+    except ValueError:
+        pass
+    return DEFAULT_DASHBOARD_URL
 
 
 def _env_float(name: str, default: float) -> float:
@@ -76,8 +90,7 @@ class NotifySettings:
     digest_weekday: int  # 0 = Monday, 6 = Sunday
     stale_ingest_days: int
 
-    # Public address of the dashboard; empty means messages carry no links to it.
-    dashboard_url: str = ""
+    dashboard_url: str = DEFAULT_DASHBOARD_URL
 
     # Rows filed longer ago than this are loaded but never alerted on (0 = off).
     max_filing_age_days: int = 30
@@ -116,7 +129,7 @@ def load_settings() -> NotifySettings:
         retry_delay=_env_float("CONGRESS_NOTIFY_RETRY_DELAY_SECONDS", 5.0),
         digest_weekday=_env_int("CONGRESS_NOTIFY_DIGEST_WEEKDAY", 0),
         stale_ingest_days=_env_int("CONGRESS_NOTIFY_STALE_INGEST_DAYS", 10),
-        dashboard_url=(os.getenv("CONGRESS_DASHBOARD_URL") or "").strip(),
+        dashboard_url=_dashboard_url(),
         # A month, not a week: long enough that a pipeline outage of a few weeks
         # still delivers its alerts late, short enough that a backfill of old
         # filings stays silent.

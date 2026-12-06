@@ -167,9 +167,10 @@ CONGRESS_DASHBOARD_URL=https://congress.noeinsolutions.com
 ```
 
 The first two are optional: without them `notify-events` / `notify-digest` send
-nothing and say so in the log. `CONGRESS_DASHBOARD_URL` turns member and ticker
-names in the messages into links to the dashboard; without it they are plain
-text. House filings also get a link to the PDF. Senate rows still have no PDF
+nothing and say so in the log. Member names and tickers link directly to their
+dashboard pages. Set `CONGRESS_DASHBOARD_URL` for a different deployment.
+If it is missing or invalid, links use the public dashboard address shown above.
+House filings also get a link to the PDF. Senate rows still have no PDF
 link: the Senate website only opens a filing after the visitor accepts its
 terms, so a direct link lands on its home page. The member link covers those
 rows instead. Thresholds are tunable — see the commented block at the end

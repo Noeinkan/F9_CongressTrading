@@ -3,7 +3,7 @@
 After any alert the next question is "what else has this member traded?" or
 "who else is in this ticker?", and the dashboard already answers both. So names
 and tickers link into it. The base address comes from
-``CONGRESS_DASHBOARD_URL``; left unset, the same text goes out without links.
+the notification settings, which default to the public dashboard.
 
 Paths mirror ``frontend/src/utils/entityLinks.ts`` — change both together.
 """
