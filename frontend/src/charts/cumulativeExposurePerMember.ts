@@ -98,6 +98,8 @@ export const CUMULATIVE_EXPOSURE_CHART_HEIGHT = 480;
 export function buildCumulativeExposurePerMemberOption(
   rows: TickerCumulativeExposureRow[],
   members: string[],
+  /** Phone layout: end labels show only the midpoint, so the plot keeps its width. */
+  compact = false,
 ): Record<string, unknown> | null {
   if (!rows.length || !members.length) return null;
 
@@ -233,7 +235,10 @@ export function buildCumulativeExposurePerMemberOption(
       endLabel: last
         ? {
             show: true,
-            formatter: () => last.cumulative_label ?? compactCurrency(last.cumulative_net),
+            formatter: () =>
+              compact
+                ? compactCurrency(last.cumulative_net)
+                : (last.cumulative_label ?? compactCurrency(last.cumulative_net)),
             color: accent,
             fontSize: 12,
             fontWeight: 700,
@@ -282,8 +287,8 @@ export function buildCumulativeExposurePerMemberOption(
 
   return {
     grid: {
-      left: 64,
-      right: 168,
+      left: compact ? 52 : 64,
+      right: compact ? 64 : 168,
       top: legendTopPad + 8,
       bottom: 52,
       containLabel: false,

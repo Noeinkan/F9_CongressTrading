@@ -200,13 +200,15 @@ export function Tickers() {
   return (
     <PageState isLoading={pageLoading} isError={pageError} ready={pageReady}>
       <Stack gap="md" data-testid="tickers-page">
-        <Group justify="space-between" align="flex-start" wrap="nowrap" gap="md">
+        {/* wrap: on a phone the sibling-app buttons drop under the intro instead of
+            pushing the page wider than the screen. */}
+        <Group justify="space-between" align="flex-start" wrap="wrap" gap="md">
           <SectionIntro
             kicker={COPY.tickers.kicker}
             title={COPY.tickers.title}
             copy={COPY.tickers.copy}
           />
-          <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
+          <Group gap="xs" wrap="wrap">
             {(
               [
                 ["sfa", "Open in SearchForAlpha", "tickers-open-searchforalpha", "orange"],
@@ -243,8 +245,8 @@ export function Tickers() {
           </Group>
         </Group>
 
-        <Group grow align="flex-end">
-          <Stack gap={6} style={{ flex: 1 }}>
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md" style={{ alignItems: "end" }}>
+          <Stack gap={6}>
             <Group justify="space-between" align="baseline" gap="xs">
               <Text size="sm" fw={500}>
                 Ticker
@@ -294,7 +296,7 @@ export function Tickers() {
             onChange={(e) => setManualTicker(e.currentTarget.value.toUpperCase())}
             data-testid="tickers-override"
           />
-        </Group>
+        </SimpleGrid>
 
         {!tickerForView ? (
           <Text c="dimmed">Select a ticker to view its profile.</Text>

@@ -1,4 +1,8 @@
 import ReactECharts from "echarts-for-react";
+import { useMemo } from "react";
+
+import { adaptOptionForScreen } from "@/charts/responsive";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 
 type EChartsChartProps = {
   option: Record<string, unknown> | null | undefined;
@@ -17,11 +21,16 @@ export function EChartsChart({
   notMerge = false,
   lazyUpdate,
 }: EChartsChartProps) {
-  if (!option) return null;
+  const phone = useIsMobile();
+  const adapted = useMemo(
+    () => (option ? adaptOptionForScreen(option, phone) : null),
+    [option, phone],
+  );
+  if (!adapted) return null;
   return (
     <div data-testid={testId}>
       <ReactECharts
-        option={option}
+        option={adapted}
         style={{ height, width: "100%" }}
         opts={{ renderer: "svg" }}
         onEvents={onEvents}

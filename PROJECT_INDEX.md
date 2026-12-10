@@ -21,7 +21,9 @@ For CLI commands, data model, and conventions see **AGENTS.md**.
 | `patterns_export.py` | Nightly `data/behaviour_*.csv` (unusual trades, busy spells, shared timing) |
 | `pytest_leftovers.py` | One-shot cleanup of old test-run rows in the real DB; called from `ingest-all` |
 | `re_resolve_tickers.py` | Re-resolve ticker/issuer on existing SQLite transactions |
-| `ingest_senate.py` | Senate PTR ingest pipeline |
+| `ingest_senate.py` | Senate PTR ingest pipeline (eFD HTML, plus FMP JSON files parsed the same way; an eFD copy of a filing wins) |
+| `senate_fmp.py` | Senate trades from Financial Modeling Prep since efdsearch refuses the VPS (2026-10-26): `poll-senate-fmp` every 30 min merges the newest 25 rows into `data/raw/senate/fmp/<eFD uuid>.json`; a poll of 25 all-new rows sends a "may be missing" notice |
+| `download_senate_efd.py` | Direct eFD download (blocked from the VPS and from Italy since 2026-10-26) |
 | `ingest_oge.py` | OGE Executive (278-T + 278e) ingest pipeline |
 | `parse_ptr.py` | PTR PDF parsing (layout-sensitive) |
 | `parse_fd.py` | Financial Disclosure PDF parsing |
@@ -49,7 +51,7 @@ the dashboard describe a trade identically.
 | `query.py` | "Which rows are new" — the one query the dashboard lacks (needs `transactions.id`) |
 | `events.py` | Detection policy (pure): option / large (listed stocks+ETFs) / cluster / late-filing; `is_urgent` |
 | `format.py` | Telegram HTML rendering: grouped per member+filing, repeats folded, per-kind caps |
-| `links.py` | Dashboard deep links from `CONGRESS_DASHBOARD_URL` (mirrors `entityLinks.ts`) |
+| `links.py` | Dashboard deep links from `CONGRESS_DASHBOARD_URL`, default `https://congress.noeinsolutions.com` when unset or malformed (mirrors `entityLinks.ts`) |
 | `money.py` | Compact chat amounts (`$100K–$250K`, `$500K+`) |
 | `digest.py` | Weekly stats + pipeline staleness (pure) |
 | `service.py` | Orchestration; advances the mark only after delivery succeeds |
@@ -62,6 +64,8 @@ the dashboard describe a trade identically.
 | `app.py` | `create_app()`, middleware (CORS, session), router registration, `/api/login` |
 | `settings.py` | Session cookie + CORS settings (secret, name, https-only, max-age, origins) |
 | `security.py` | `verify_credentials`, `login_session`, `logout_session`, `current_user`, `require_auth` |
+| `owner_login.py` | Production owner login: `SITE_LOGIN_EMAIL` + `SITE_LOGIN_PASSWORD_HASH` (same hash as SearchForAlpha and 13F), replaces `APP_USERNAME`/`APP_PASSWORD` when set; refuses to start without a 32+ char `APP_SESSION_SECRET`; 5 failures lock an IP for 15 min |
+| `jobs.py` | Background Refresh job state |
 | `query.py` | `PeriodParams`, `period_params` dep, `Slice`, `get_slice` dep (request-scoped data slice) |
 | `repository.py` | Data loading/caching + prep (load_transactions, load_review_queue, load_dataset, period/lookback filters) |
 | `filtering.py` | Server-side sort/filter for Raw |
@@ -79,7 +83,7 @@ the dashboard describe a trade identically.
 | `_tickers_analytics.py` | Ticker leaderboard, profile, price overlay |
 | `_executive_analytics.py` | Executive (OGE) summary, monthly timeline, by-owner breakdown |
 | `_senate_analytics.py` | Senate slice, filing timeliness (45-day deadline), filings list, coverage |
-| `routers/` | One router per dashboard page (home, senate, raw, review, patterns, members, tickers, executive); `senate` reuses `home_summary` on the Senate slice |
+| `routers/` | One router per dashboard area (home, senate, raw, review, patterns, members, tickers, executive, admin); `senate` serves Senate data for the chamber views on Home and Members (there is no Senate page any more) |
 
 ## `frontend/` — React dashboard
 
@@ -170,7 +174,11 @@ the dashboard describe a trade identically.
 | `SidebarLayout.tsx` | Authenticated shell (TopBar, no sidebar; holds `FilterProvider`) |
 | `RefreshControl.tsx` | Top-bar admin refresh: button + status, details popover |
 | `PeriodFilter.tsx` | Top-bar time frame (3m / 6m / YTD / 1–10 y rolling / all) → `?lookback=`, shared by every page via `FilterContext` |
-| `TopBar.tsx` | Nav + user menu |
+| `TopBar.tsx` | Nav, time frame, refresh, Apps menu, user menu (collapses on small screens) |
+| `SiblingApps.tsx` | Apps menu: SearchForAlpha and 13F Screener on the current ticker, owner only, never a demo ([docs/cross-app-links.md](docs/cross-app-links.md)) |
+| `MemberDirectory.tsx` | Searchable member picker on Members, with a chamber switch |
+| `CongressFilings.tsx` | Per-chamber filing activity and timeliness table |
+| `DemoBanner.tsx` / `DemoWall.tsx` | Public demo banner and email gate |
 | `UserMenu.tsx` | Account / logout |
 | `DonateButton.tsx` | Ko-fi "Support" link |
 | `FeedbackButton.tsx` | Feedback modal trigger (top bar) |
@@ -192,7 +200,8 @@ the dashboard describe a trade identically.
 | `Tickers.tsx` | Ticker leaderboard + drilldown |
 | `Patterns.tsx` | Pattern detection views |
 | `Executive.tsx` | OGE Executive (278-T / 278e) |
-| `Senate.tsx` | Senate-only view: coverage, KPIs + lateness, latest trades, filings, late filers (no PDF links) |
+| `SenateRedirect.tsx` | Old `/senate` links → Home with the Senate chamber selected, keeping URL parameters |
+| `Access.tsx` / `AccessVerify.tsx` / `AccessEnded.tsx` / `DemoEntry.tsx` | Public demo access flow |
 | `NotFound.tsx` | 404 |
 
 ## Tests (`tests/`)
@@ -203,5 +212,7 @@ Coverage: `test_api_*.py`, `test_re_resolve_tickers.py`, `test_notify_*.py`.
 ## Other
 
 `deploy/` — VPS systemd services (congress-api, congress-web), Caddy config, deploy script, logrotate, env-merge helper.
-`scripts/` — `nightly_ingest.sh` (House index refresh + ingest + exports + notify, with an ERR trap that alerts on failure), `smoke_apis.py`, `count_empty_tickers.py`.
+`scripts/` — `nightly_ingest.sh` (House index refresh + ingest + exports + notify, with an ERR trap that alerts on failure, then `run_alpha_flow.sh`), `run_alpha_flow.sh` (asks SearchForAlpha's lab container for the alpha digest through one sudo rule; never fails the night), `smoke_apis.py`, `count_empty_tickers.py`.
+`docs/` — [DEMO.md](docs/DEMO.md) (public demo), [cross-app-links.md](docs/cross-app-links.md) (links between the three apps, same file in each repo).
+[ROADMAP.md](ROADMAP.md) — shipped vs open work · [CHANGELOG.md](CHANGELOG.md) — what changed when.
 `bootstrap.ps1` / `deploy_local.ps1` — Windows entrypoints.

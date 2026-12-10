@@ -376,7 +376,7 @@ export function Review() {
                             <Table.Td>
                               {row.ticker ? <TickerLink ticker={row.ticker} /> : "—"}
                             </Table.Td>
-                            <Table.Td>{row.asset_name_raw || row.asset_name_normalized || "—"}</Table.Td>
+                            <Table.Td className="f9-cell-text">{row.asset_name_raw || row.asset_name_normalized || "—"}</Table.Td>
                             <Table.Td>{row.transaction_type_label ?? row.transaction_type}</Table.Td>
                             <Table.Td>
                               <MemberLink name={row.member} />

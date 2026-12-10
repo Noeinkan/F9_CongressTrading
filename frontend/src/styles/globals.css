@@ -58,6 +58,32 @@ a {
   }
 }
 
+/* Tables on a phone: every cell stays on one line and the table scrolls
+   sideways, instead of squeezing each column until a row is 5 lines tall.
+   Only free-text cells (asset, issuer, committee names), marked
+   .f9-cell-text, may wrap — at a readable width. */
+@media (max-width: 575.98px) {
+  .mantine-Table-table {
+    font-size: 0.8rem;
+  }
+  .mantine-Table-th,
+  .mantine-Table-td {
+    padding: 0.4rem 0.55rem !important;
+    white-space: nowrap;
+  }
+  .mantine-Table-td.f9-cell-text {
+    white-space: normal;
+    min-width: 10rem;
+    max-width: 14rem;
+  }
+  .f9-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
 /* Header "Support" CTA (Ko-fi) — warm amber pill, distinct from dimmed nav
    links. Tinted by default so it doesn't shout, then fills on hover/focus.
    Class name is internal; the visible label must stay "Support". */

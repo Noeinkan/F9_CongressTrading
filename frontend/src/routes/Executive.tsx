@@ -581,7 +581,10 @@ export function Executive() {
                       table.getRowModel().rows.map((row) => (
                         <Table.Tr key={row.id} data-testid="executive-tx-row">
                           {row.getVisibleCells().map((cell) => (
-                            <Table.Td key={cell.id}>
+                            <Table.Td
+                              key={cell.id}
+                              className={cell.column.id === "asset_name_raw" ? "f9-cell-text" : undefined}
+                            >
                               {flexRender(cell.column.columnDef.cell, cell.getContext())}
                             </Table.Td>
                           ))}
@@ -634,7 +637,7 @@ export function Executive() {
                     <Table.Tbody>
                       {filteredHoldings.map((h, i) => (
                         <Table.Tr key={`${h.doc_id ?? ""}-${h.asset_name}-${i}`} data-testid="executive-holdings-row">
-                          <Table.Td>{h.asset_name || "—"}</Table.Td>
+                          <Table.Td className="f9-cell-text">{h.asset_name || "—"}</Table.Td>
                           <Table.Td>{h.owner_type || "—"}</Table.Td>
                           <Table.Td>{h.asset_type || "—"}</Table.Td>
                           <Table.Td>{h.value_range || "—"}</Table.Td>

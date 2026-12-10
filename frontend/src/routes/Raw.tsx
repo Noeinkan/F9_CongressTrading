@@ -34,6 +34,9 @@ import {
   directionTint,
 } from "@/utils/transactions";
 
+/** Free-text columns that may wrap on a phone; every other cell stays on one line. */
+const LONG_TEXT_COLUMNS = new Set(["issuer_name", "asset_name_normalized"]);
+
 function quartersParam(quarters: string[]): string | undefined {
   if (quarters.length === 4) return undefined;
   return quarters.join(",");
@@ -72,6 +75,15 @@ function cellContent(
           <Anchor href={value} target="_blank" rel="noreferrer" size="sm">
             PDF
           </Anchor>
+        );
+      }
+      if (LONG_TEXT_COLUMNS.has(col.key)) {
+        // Clamped to two lines on a phone (globals.css); the full text stays in
+        // the tooltip and the CSV export.
+        return (
+          <span className="f9-clamp" title={String(value)}>
+            {String(value)}
+          </span>
         );
       }
       return String(value);
@@ -215,7 +227,7 @@ export function Raw() {
           </Group>
         </Group>
 
-        <ChartCard title="Transactions" testId="raw-table-card">
+        <ChartCard collapsible title="Transactions" testId="raw-table-card">
           <Table.ScrollContainer minWidth={900}>
             <Table striped highlightOnHover data-testid="raw-table">
               <Table.Thead>
@@ -264,7 +276,7 @@ export function Raw() {
                         {row.getVisibleCells().map((cell) => {
                           const col = cell.column.columnDef.meta as ColumnMeta;
                           return (
-                            <Table.Td key={cell.id}>
+                            <Table.Td key={cell.id} className={LONG_TEXT_COLUMNS.has(col.key) ? "f9-cell-text" : undefined}>
                               {cellContent(
                                 col,
                                 cell.getValue(),

@@ -163,7 +163,7 @@ export function Patterns() {
                         </MemberLink>
                       </Table.Td>
                       <Table.Td>{formatNumber(row.relevance_pct, 1)}%</Table.Td>
-                      <Table.Td>{row.top_committee}</Table.Td>
+                      <Table.Td className="f9-cell-text">{row.top_committee}</Table.Td>
                       <Table.Td>{row.top_sector}</Table.Td>
                     </Table.Tr>
                   ))}
@@ -211,7 +211,7 @@ export function Patterns() {
                           <TickerLink ticker={row.ticker} />
                         </Table.Td>
                         <Table.Td>{row.sector}</Table.Td>
-                        <Table.Td>{row.matching_committees}</Table.Td>
+                        <Table.Td className="f9-cell-text">{row.matching_committees}</Table.Td>
                         <Table.Td>{row.transaction_type_label}</Table.Td>
                         <Table.Td>{formatDate(row.transaction_date)}</Table.Td>
                         <Table.Td>{row.amount_range_raw}</Table.Td>

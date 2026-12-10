@@ -152,7 +152,7 @@ export function BehaviourPatterns({ periodParams, windowDays }: Props) {
                         <Table.Td>
                           <MemberLink name={row.member} />
                         </Table.Td>
-                        <Table.Td>{row.ticker ? <TickerLink ticker={row.ticker} /> : (row.issuer_name ?? "—")}</Table.Td>
+                        <Table.Td className={row.ticker ? undefined : "f9-cell-text"}>{row.ticker ? <TickerLink ticker={row.ticker} /> : (row.issuer_name ?? "—")}</Table.Td>
                         <Table.Td>
                           <Stack gap={2}>
                             <DirectionBadge

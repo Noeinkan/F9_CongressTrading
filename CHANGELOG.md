@@ -1,0 +1,117 @@
+# Changelog
+
+All notable changes to this project are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project has no
+version numbers: each section is dated by its last change. Entries before
+2026-11 were rebuilt from the git history on 2026-12-08 and are summarised.
+
+## 2026-12-06
+
+### Added
+- **Behaviour vs each politician's own history** on Patterns: trades unusual in size,
+  direction or pace against the person's 12-month baseline, stocks traded by several
+  members at the same time compared with that stock's usual overlap (never called
+  coordination), and the post-disclosure price move of flagged vs ordinary trades.
+  `src/api/_behaviour_*.py`; nightly `data/behaviour_*.csv` export (`src/patterns_export.py`).
+
+### Changed
+- Telegram messages always carry dashboard links: `CONGRESS_DASHBOARD_URL` defaults to
+  `https://congress.noeinsolutions.com`, and a malformed value falls back to it.
+
+## 2026-11-28
+
+### Added
+- **Senate trades from Financial Modeling Prep** (`src/senate_fmp.py`). Since 2026-10-26
+  efdsearch.senate.gov refuses the VPS and Italian connections, so the nightly Senate
+  download had failed every night. `poll-senate-fmp` runs every 30 minutes and merges the
+  newest 25 rows into `data/raw/senate/fmp/`; a poll of 25 all-new rows sends one "Senate
+  trades may be missing" notice. An eFD copy of the same filing still wins.
+- **SearchForAlpha digest after the nightly ingest** (`scripts/run_alpha_flow.sh`), through
+  one sudo rule because the nightly user is not in the docker group. Never fails the night.
+- **Owner login** (`src/api/owner_login.py`): `SITE_LOGIN_EMAIL` + `SITE_LOGIN_PASSWORD_HASH`,
+  the same hash as SearchForAlpha and 13F, replacing `APP_USERNAME`/`APP_PASSWORD` when set.
+  Refuses to start without a 32+ character `APP_SESSION_SECRET`; five wrong tries lock an
+  IP for 15 minutes.
+- **Apps menu** linking SearchForAlpha and 13F on the current ticker, owner only
+  ([docs/cross-app-links.md](docs/cross-app-links.md)).
+- Top-bar refresh control (`RefreshControl.tsx`), member directory, per-chamber filing
+  activity and timeliness.
+- Commercial audit and the AI Signals Report plan ([SIGNALS_AGENT_PLAN.md](SIGNALS_AGENT_PLAN.md)).
+
+### Changed
+- **One time frame for every page**: rolling lookbacks from 3 months to 10 years, YTD or all,
+  set in the top bar (`?lookback=`).
+- **The Senate page is gone**: Home and Members take a chamber switch; old `/senate` links
+  redirect to `/?chamber=senate` with their parameters.
+- Responsive top bar; Home KPI tiles reworked.
+
+## 2026-10-20
+
+### Changed
+- Deploy scripts refactored; chart number formatting; feedback messages no longer show
+  email addresses; Senate PTR counting.
+
+## 2026-09-17
+
+### Added
+- **Public demo** at congress.demos.noeinsolutions.com behind an email gate
+  ([docs/DEMO.md](docs/DEMO.md)).
+- **Telegram alerts**, one message per nightly run: options, large trades, member clusters,
+  filings past the 45-day deadline, and a weekly digest with pipeline staleness. The
+  high-water mark advances only after delivery; filings older than 30 days never alert.
+- Nightly Senate download on the VPS; member state, party and name fixes; Senate analytics.
+
+### Fixed
+- The nightly job re-fetches the House Clerk index.
+
+### Security
+- The suite fails if a credential, a tracked `.env` or a `.pyc` reaches a commit.
+
+## 2026-08-04
+
+### Added
+- Member navigation with previous / next; URL-driven filters; sector monthly data and volume
+  spikes on Patterns; ticker timeline chart.
+
+### Fixed
+- Executive filings deduped by `doc_id`; Executive trades shown when the lookback year is
+  ahead of the data; undated OCR rows handled; amount parsing and dedup.
+
+## 2026-07-30
+
+### Added
+- **Executive branch**: OGE 278-T trades and 278e holdings, with OCR for scanned PDFs, and an
+  Executive page.
+- Senate eFD download and ingest; incremental House FD refresh.
+- Refresh with cancellation; collapsible chart cards; amount range filter on Tickers; Ko-fi
+  button.
+
+### Changed
+- Systemd `Restart=always` plus a watchdog timer against silent outages.
+
+## 2026-06-26
+
+### Changed
+- **Dashboard moved from Streamlit to FastAPI + React** (Vite, Mantine, TanStack, ECharts);
+  `DASHBOARD_*` env vars renamed `APP_*`; API port 8000 → 9001. Detail:
+  [MIGRATION_ROADMAP.md](MIGRATION_ROADMAP.md).
+
+### Added
+- VPS deploy (Caddy + systemd), nightly ingest and CSV export, logrotate; Yahoo price cache.
+
+## 2026-05-31
+
+### Added
+- Committee relevance of trades; dashboard filters and member display; transaction date handling.
+
+## 2026-04-27
+
+### Added
+- House PTR automatic download, House coverage check, ticker re-resolution, `.env` support,
+  CSV export improvements.
+
+## 2026-03-24
+
+### Added
+- First release: House and Senate PTR ingest into SQLite, CSV export of every transaction
+  since 2020, Streamlit dashboard, issuer enrichment.

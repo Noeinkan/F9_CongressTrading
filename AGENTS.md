@@ -24,7 +24,7 @@ Python tracker for U.S. House and Senate public financial disclosures: raw PDFs 
 
 - **Secrets**: `POLYGON_API_KEY`; optional `OPENFIGI_API_KEY`. `re-resolve-tickers` requires at least one of these; set `CONGRESS_RE_RESOLVE_NO_KEY_OK=1` to bypass the check (e.g. CI runs with no network).
 
-- **App auth (optional, VPS)**: `APP_USERNAME`, `APP_PASSWORD` (non-empty enables login gate), `APP_SESSION_SECRET`, `APP_SESSION_COOKIE`, `APP_SESSION_HTTPS_ONLY`, `APP_SESSION_MAX_AGE`, `APP_CORS_ORIGINS`.
+- **App auth (optional, VPS)**: `SITE_LOGIN_EMAIL` + `SITE_LOGIN_PASSWORD_HASH` (owner login, `src/api/owner_login.py`; when set it replaces the legacy pair and requires a 32+ char `APP_SESSION_SECRET`), or legacy `APP_USERNAME`, `APP_PASSWORD` (non-empty enables login gate), `APP_SESSION_SECRET`, `APP_SESSION_COOKIE`, `APP_SESSION_HTTPS_ONLY`, `APP_SESSION_MAX_AGE`, `APP_CORS_ORIGINS`.
 
 - **API server**: `API_SERVER_ADDRESS` (default `127.0.0.1`), `API_SERVER_PORT` (default `9001`), `API_RELOAD=1` for dev autoreload.
 

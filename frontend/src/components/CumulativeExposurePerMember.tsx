@@ -9,6 +9,7 @@ import {
   getCumulativeExposurePerMemberMeta,
 } from "@/charts/cumulativeExposurePerMember";
 import { COPY } from "@/copy";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { hrefFromChartClick } from "@/utils/entityLinks";
 
 import { EChartsChart } from "./EChartsChart";
@@ -26,6 +27,7 @@ export function CumulativeExposurePerMember({
   truncated,
 }: CumulativeExposurePerMemberProps) {
   const navigate = useNavigate();
+  const phone = useIsMobile();
   // Same ordering as the chart (largest absolute net first) so the
   // trade-type key sits above a legend that matches series priority.
   const orderedMembers = useMemo(() => {
@@ -41,7 +43,7 @@ export function CumulativeExposurePerMember({
     });
   }, [members, rows]);
 
-  const option = buildCumulativeExposurePerMemberOption(rows, members);
+  const option = buildCumulativeExposurePerMemberOption(rows, members, phone);
   const meta = getCumulativeExposurePerMemberMeta(orderedMembers, rows);
 
   return (

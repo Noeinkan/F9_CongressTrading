@@ -6,7 +6,8 @@ Detailed docs already exist — **don't duplicate, just open them when needed**:
 - **AGENTS.md** — full module reference, CLI commands, data model, API architecture, conventions. **Authoritative for the Python data layer.**
 - **README.md** — setup, env vars, legal notes, CSV schema.
 - **PROJECT_INDEX.md** — file-by-file index of `src/` (read on demand instead of globbing/grepping).
-- **PATTERNS_ROADMAP.md** — planned pattern-detection features.
+- **PATTERNS_ROADMAP.md** — pattern-detection features, shipped and planned.
+- **ROADMAP.md** — shipped vs open work across the whole app · **CHANGELOG.md** — what changed when.
 
 ## What this project is
 
@@ -24,9 +25,20 @@ The Streamlit dashboard has been replaced by a **FastAPI JSON API (`src/api/`) +
 
 - Run API: `python -m src.api` (env `API_SERVER_PORT`, default 9001).
 - Run frontend: `cd frontend && npm run dev` (Vite on :5173; proxies `/api/*` to the API; all `fetch` uses `credentials: "include"`).
-- Auth: signed httpOnly session cookie (Starlette SessionMiddleware), uses `APP_USERNAME`/`APP_PASSWORD`.
+- Auth: signed httpOnly session cookie (Starlette SessionMiddleware). Production uses the **owner login** (`src/api/owner_login.py`): `SITE_LOGIN_EMAIL` + `SITE_LOGIN_PASSWORD_HASH`, the same hash as SearchForAlpha and 13F, replacing the legacy `APP_USERNAME`/`APP_PASSWORD` when set. With the hash set the API refuses to start without a 32+ character `APP_SESSION_SECRET`.
+- One time frame for every page: `PeriodFilter` in the top bar → `?lookback=` (3m / 6m / YTD / 1–10 y rolling / all), read by `FilterContext` and `query.period_params`.
+- Senate has no page of its own any more: Home and Members take a chamber switch, and `/senate` redirects to `/?chamber=senate`.
+- Apps menu (`SiblingApps.tsx`) links SearchForAlpha and 13F on the current ticker — owner only, never towards a demo. Contract shared by the three repos: `docs/cross-app-links.md`.
 - API tests: `tests/test_api_*.py`. Frontend tests: `cd frontend && npm test`.
-- Production: Caddy serves `frontend/dist/` and proxies `/api/*` — see `deploy/README.md`.
+- Production: `https://congress.noeinsolutions.com` — the shared nginx edge holds the certificate and forwards to Caddy on `172.17.0.1:8080`, which serves `frontend/dist/` and proxies `/api/*` — see `deploy/README.md`.
+
+## Senate source
+
+Since 2026-10-26 `efdsearch.senate.gov` refuses the VPS and Italian connections (Akamai "Access Denied"). Senate trades now come from Financial Modeling Prep (`src/senate_fmp.py`, `FMP_API_KEY`): its free plan returns only the newest 25 rows, so `poll-senate-fmp` runs every 30 minutes from cron and merges into `data/raw/senate/fmp/<eFD uuid>.json`. A poll whose 25 rows are all new may have missed some and sends one "Senate trades may be missing" notice. `ingest-senate` parses those files like eFD HTML; an eFD copy of the same filing still wins.
+
+## SearchForAlpha digest hook
+
+After notifications, `scripts/nightly_ingest.sh` runs `scripts/run_alpha_flow.sh`, which asks SearchForAlpha's lab container to write the alpha digest from this SQLite and F8's DuckDB. The nightly job runs as `deploy`, which is not in the docker group, so the script runs the one command `/etc/sudoers.d/f9-alpha-flow` allows, word for word. A missing container is logged and never fails the night.
 
 ## Notifications (Telegram)
 

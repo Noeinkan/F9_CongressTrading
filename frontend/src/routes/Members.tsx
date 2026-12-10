@@ -369,7 +369,7 @@ export function Members() {
                                 <TickerLink ticker={row.ticker} />
                               </Table.Td>
                               <Table.Td>{row.sector}</Table.Td>
-                              <Table.Td>{row.matching_committees}</Table.Td>
+                              <Table.Td className="f9-cell-text">{row.matching_committees}</Table.Td>
                               <Table.Td>
                                 <DirectionBadge
                                   label={row.transaction_type_label}
@@ -418,7 +418,7 @@ export function Members() {
                             <Table.Td>
                               <TickerLink ticker={row.ticker} />
                             </Table.Td>
-                            <Table.Td c="dimmed">{row.issuer_name || "—"}</Table.Td>
+                            <Table.Td c="dimmed" className="f9-cell-text">{row.issuer_name || "—"}</Table.Td>
                             <Table.Td>
                               <DirectionBadge
                                 label={row.transaction_type_label}
