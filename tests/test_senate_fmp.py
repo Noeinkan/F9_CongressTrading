@@ -104,6 +104,36 @@ def test_rows_that_differ_only_by_comment_stay_separate(tmp_path: Path) -> None:
     ]
 
 
+def test_identical_rows_are_two_trades_and_a_repoll_adds_nothing(tmp_path: Path) -> None:
+    # Two same-day purchases of one asset for one amount: the filing lists both.
+    dest = tmp_path / "fmp"
+    same = [_row(UUID_A, "2026-08-10"), _row(UUID_A, "2026-08-10")]
+    first = senate_fmp.store_rows(same, dest_dir=dest, efd_dir=tmp_path)
+    assert first.new_rows == 2
+
+    again = senate_fmp.store_rows(same + [_row(UUID_A, "2026-08-11")], dest_dir=dest, efd_dir=tmp_path)
+    assert again.new_rows == 1
+
+    _, rows = senate_fmp.parse_senate_fmp_json(dest / f"{UUID_A}.json")
+    assert [r["transaction_date"] for r in rows] == ["2026-08-10", "2026-08-10", "2026-08-11"]
+
+
+def test_ingest_keeps_identical_rows_as_separate_transactions(tmp_path: Path, monkeypatch) -> None:
+    from src.db import get_connection
+
+    module = _setup_ingest(monkeypatch, tmp_path)
+    dest = tmp_path / "fmp"
+    senate_fmp.store_rows([_row(UUID_A, "2026-08-10"), _row(UUID_A, "2026-08-10")], dest_dir=dest, efd_dir=tmp_path)
+    module.ingest_senate()
+    module.ingest_senate()
+
+    conn = get_connection()
+    try:
+        assert _senate_txn_count(conn) == 2
+    finally:
+        conn.close()
+
+
 def test_fetch_never_leaks_the_key(monkeypatch: pytest.MonkeyPatch) -> None:
     class _Resp:
         status_code = 402

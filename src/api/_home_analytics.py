@@ -19,7 +19,7 @@ from .serialize import records
 
 # Asset kinds that are never equity flow even when a ticker was wrongly attached
 # (e.g. Prudential RILA annuities resolved to PRU/PUK).
-_NET_TRADE_EXCLUDED_ASSET_TYPES = frozenset({"annuity", "bond"})
+_NET_TRADE_EXCLUDED_ASSET_TYPES = frozenset({"annuity", "bond", "structured_note"})
 
 
 def _net_trade_eligible_mask(frame: pd.DataFrame) -> pd.Series:

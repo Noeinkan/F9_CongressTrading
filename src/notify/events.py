@@ -80,7 +80,7 @@ _FORM_CODE = re.compile(r"\s*\[[A-Z]{2}\]\s*$")
 _ASSET_LABEL_MAX = 48
 
 # Types that are never a stock pick, whatever the dollar amount.
-_NON_LISTED_TYPES = frozenset({"bond", "mutual_fund", "annuity"})
+_NON_LISTED_TYPES = frozenset({"bond", "mutual_fund", "annuity", "structured_note"})
 # Five-letter symbols ending in X are mutual and money-market funds (VFIAX, SWVXX).
 _FUND_TICKER = re.compile(r"^[A-Z]{4}X$")
 

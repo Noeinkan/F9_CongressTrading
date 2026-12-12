@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+from collections import Counter
 from collections.abc import Callable
 
 from .config import RAW_DIR, SENATE_RAW_DIR, fmp_api_key, senate_efd_auto_download_enabled
@@ -138,6 +139,9 @@ def _persist_ptr_filing(
         source_hash=sha,
     )
     to_insert: list[dict[str, str | None]] = []
+    # Senate rows come one per table row (eFD) or per FMP record, so identical
+    # rows are separate trades; this counts them so each keeps its own hash.
+    seen_hashes: Counter[str] = Counter()
     for index, row in enumerate(rows):
         asset = normalize_whitespace(row.get("asset") or "")
         if not asset:
@@ -147,6 +151,18 @@ def _persist_ptr_filing(
         amount_low, amount_high = parse_amount_range(amount_range)
         source_page_value = row.get("source_page")
         source_page = int(source_page_value) if source_page_value else None
+        hash_fields = (
+            sha,
+            source_page,
+            row.get("transaction_date"),
+            asset,
+            row.get("transaction_type"),
+            amount_range,
+            row.get("owner_type"),
+        )
+        base_hash = make_transaction_source_hash(*hash_fields)
+        source_hash = make_transaction_source_hash(*hash_fields, occurrence=seen_hashes[base_hash])
+        seen_hashes[base_hash] += 1
         issuer_id = upsert_issuer(
             conn,
             issuer_name=resolution.get("issuer_name") or asset,
@@ -176,15 +192,7 @@ def _persist_ptr_filing(
             review_status=resolution.get("review_status"),
             source_page=source_page,
             source_row=str(index),
-            source_hash=make_transaction_source_hash(
-                sha,
-                source_page,
-                row.get("transaction_date"),
-                asset,
-                row.get("transaction_type"),
-                amount_range,
-                row.get("owner_type"),
-            ),
+            source_hash=source_hash,
         )
         review_status = resolution.get("review_status")
         if review_status != "exact_match":

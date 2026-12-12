@@ -23,7 +23,7 @@ from .config import (
 from .db import get_asset_resolution, upsert_asset_resolution
 from .issuer_enrichment import enrich_issuer_metadata
 from .sec_company_tickers import match_sec_company_ticker
-from .utils import normalize_key, normalize_whitespace
+from .utils import is_structured_product, normalize_key, normalize_whitespace
 
 
 @dataclass
@@ -494,6 +494,19 @@ def _manual_review_match(asset: str, match_source: str) -> AssetMatch:
     )
 
 
+def _structured_product_match(asset: str) -> AssetMatch:
+    """A settled answer, not a review item: the asset is known and has no ticker."""
+    return AssetMatch(
+        asset_name_normalized=asset,
+        issuer_name=asset,
+        ticker=None,
+        cusip_or_figi=None,
+        confidence_score=1.0,
+        match_source="structured_product",
+        resolution_status="exact_match",
+    )
+
+
 def _parse_retry_after(response: Response | None, default_seconds: float) -> float:
     if response is None:
         return default_seconds
@@ -830,6 +843,9 @@ def openfigi_lookup_batch(assets: list[str], api_key: str, limiter: RateLimiter)
 def infer_asset_type(asset: str, ticker: str | None) -> str:
     asset_key = normalize_key(asset)
     asset_raw = (asset or "").casefold()
+    if is_structured_product(asset):
+        # Ahead of the option test: "MCDONALDS CORP MTN CALL" is a callable note.
+        return "structured_note"
     if re.search(r"\b(call|put|option|options)\b", asset_key):
         return "option"
     if re.search(r"\b(rila|annuity)\b", asset_key) or "[va]" in asset_raw:
@@ -1004,6 +1020,13 @@ def resolve_asset(conn, asset: str, *, commit: bool = True) -> dict[str, Any]:
             "match_source": empty_match.match_source,
             "review_status": empty_match.resolution_status,
         }
+
+    if is_structured_product(asset_norm):
+        # Before every ticker path, the disclosure's own "(GS)" included: the
+        # note's return follows an index, not the issuing bank's shares.
+        return _finalize_resolution_from_match(
+            conn, asset_norm, _structured_product_match(asset_norm), commit=commit
+        )
 
     if paren_match := _try_disclosure_parenthetical_match(asset_norm):
         return _finalize_resolution_from_match(

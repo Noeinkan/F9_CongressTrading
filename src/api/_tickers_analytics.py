@@ -343,22 +343,29 @@ def _signed_return(
     price_asof: float,
     median_notional: float | None,
 ) -> tuple[float | None, float | None]:
-    """Return (return_pct, est_pnl_usd) using the same sign convention as the
-    CSV export: a buy is a long position (positive return = profit), a sell
-    represents a position exit (the sign is flipped because the filer keeps
-    the price move in the opposite direction).
+    """Return (return_pct, est_pnl_usd), both read as "what the trade earned".
+
+    A buy earns the price move. A sell earns the opposite of it: a fall after
+    the sale is a loss avoided (positive), a rise is a gain given up
+    (negative). Percent and dollars always share a sign, so a row can never
+    read -$385.7k next to +12.9%. The dollars match the CSV export's
+    ``polygon_signed_est_pnl_usd``; its ``polygon_mkt_return_pct`` column
+    stays the raw price move, as its name says.
     """
     if price_trade <= 0 or price_asof <= 0:
         return None, None
     mkt_ret = price_asof / price_trade - 1.0
-    ret_pct = mkt_ret * 100.0
+    if is_buy_transaction_type(transaction_type):
+        signed = mkt_ret
+    elif is_sell_transaction_type(transaction_type):
+        signed = -mkt_ret
+    else:
+        # Exchanges and unknown types: the raw move, with no dollar figure.
+        return mkt_ret * 100.0, None
+    ret_pct = signed * 100.0
     if median_notional is None or median_notional <= 0:
         return ret_pct, None
-    if is_buy_transaction_type(transaction_type):
-        return ret_pct, median_notional * mkt_ret
-    if is_sell_transaction_type(transaction_type):
-        return ret_pct, -median_notional * mkt_ret
-    return ret_pct, None
+    return ret_pct, median_notional * signed
 
 
 def _metrics_from_bars(
@@ -396,6 +403,7 @@ def _metrics_from_bars(
     if asof_hit is None:
         return [{"is_non_equity": ne} for ne in non_equity_flags]
     pa, session_asof = asof_hit
+    last_bar = pairs[-1][0]
 
     out: list[dict[str, Any]] = []
     for row, is_ne in zip(transactions.to_dict("records"), non_equity_flags, strict=True):
@@ -404,6 +412,12 @@ def _metrics_from_bars(
             out.append({"is_non_equity": is_ne})
             continue
         td = pd.Timestamp(td_raw).date()
+        if td > last_bar:
+            # No price yet on or after the trade: the nearest close is one from
+            # before it, the same bar as the as-of price, and the row would show
+            # a made-up 0%. No return until the cache reaches the trade date.
+            out.append({"is_non_equity": is_ne})
+            continue
         trade_hit = _resolve_session_close(pairs, td)
         if trade_hit is None:
             out.append({"is_non_equity": is_ne})
@@ -419,6 +433,7 @@ def _metrics_from_bars(
                 "price_asof_session": session_asof.isoformat(),
                 "return_pct": round(ret_pct, 4) if ret_pct is not None else None,
                 "est_pnl_usd": round(pnl, 2) if pnl is not None else None,
+                "notional_usd": median,
                 "is_non_equity": is_ne,
             }
         )
@@ -466,10 +481,13 @@ def trade_return_metrics(
 
 
 def weighted_aggregate_return(metrics: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Collapse a list of per-trade return records into a single weighted
-    return: each trade's return is weighted by the absolute estimated PnL
-    (so tiny ``$1K`` swings don't drown out a ``$50K`` winner). Falls back to
-    the simple mean when no PnL is available.
+    """Collapse per-trade return records into one capital-weighted return.
+
+    Each trade weighs by the money put in (the disclosed bucket midpoint),
+    so the result is total estimated P&L over total capital: $100k at +20%
+    and $100k at -5% give +7.5%. Weighting by the size of the P&L instead
+    would give +15%, rewarding whichever trades happened to move most.
+    Falls back to the simple mean when any trade lacks an amount.
 
     Returns ``None`` when no trade had both prices; otherwise returns a dict
     with ``return_pct`` (weighted) and ``trade_count``.
@@ -481,12 +499,11 @@ def weighted_aggregate_return(metrics: list[dict[str, Any]]) -> dict[str, Any] |
     ]
     if not usable:
         return None
-    weights = [abs(m["est_pnl_usd"]) if m.get("est_pnl_usd") else 1.0 for m in usable]
-    total_w = sum(weights)
-    if total_w <= 0:
+    weights = [m.get("notional_usd") or 0.0 for m in usable]
+    if min(weights) <= 0:
         return {"return_pct": round(sum(m["return_pct"] for m in usable) / len(usable), 4),
                 "trade_count": len(usable)}
-    weighted = sum(m["return_pct"] * w for m, w in zip(usable, weights, strict=True)) / total_w
+    weighted = sum(m["return_pct"] * w for m, w in zip(usable, weights, strict=True)) / sum(weights)
     return {"return_pct": round(weighted, 4), "trade_count": len(usable)}
 
 

@@ -123,9 +123,11 @@ def main() -> int:
     type_counts = Counter(work["transaction_type"].astype(str))
     csv_api_mismatches: list[dict] = []
     for tt, count in type_counts.items():
+        # Dollars only: the CSV's percent column is the raw market move, the
+        # API's is the trade's own return (flipped on sells).
         csv = _signed_return_and_pnl(tt, 100.0, 110.0, 8_000.0)
         api = _signed_return(tt, 100.0, 110.0, 8_000.0)
-        if csv != api:
+        if csv[1] != api[1]:
             csv_api_mismatches.append(
                 {"transaction_type": tt, "count": count, "csv": csv, "api": api}
             )
@@ -351,31 +353,9 @@ def main() -> int:
             tt = str(row.get("transaction_type") or "")
             ret = float(m["return_pct"])
             pnl = float(m["est_pnl_usd"])
-            # For sells, pnl should oppose the market return direction:
-            # price up ⇒ mkt_ret>0 ⇒ sell pnl < 0
-            if is_sell_transaction_type(tt):
-                if ret > 0.5 and pnl > EPS:
-                    sell_sign_issues.append(
-                        {
-                            "ticker": t,
-                            "type": tt,
-                            "return_pct": ret,
-                            "est_pnl_usd": pnl,
-                            "note": "sell with +return and +pnl (unexpected)",
-                        }
-                    )
-                if ret < -0.5 and pnl < -EPS:
-                    sell_sign_issues.append(
-                        {
-                            "ticker": t,
-                            "type": tt,
-                            "return_pct": ret,
-                            "est_pnl_usd": pnl,
-                            "note": "sell with -return and -pnl (unexpected)",
-                        }
-                    )
-            elif is_buy_transaction_type(tt):
-                # buy: pnl and return should share sign
+            # return_pct is the trade's own return (flipped on sells), so
+            # it shares the P&L's sign on buys and sells alike.
+            if is_buy_transaction_type(tt) or is_sell_transaction_type(tt):
                 if ret > 0.5 and pnl < -EPS:
                     sell_sign_issues.append(
                         {
@@ -383,7 +363,7 @@ def main() -> int:
                             "type": tt,
                             "return_pct": ret,
                             "est_pnl_usd": pnl,
-                            "note": "buy with +return and -pnl",
+                            "note": "+return with -pnl",
                         }
                     )
                 if ret < -0.5 and pnl > EPS:
@@ -393,7 +373,7 @@ def main() -> int:
                             "type": tt,
                             "return_pct": ret,
                             "est_pnl_usd": pnl,
-                            "note": "buy with -return and +pnl",
+                            "note": "-return with +pnl",
                         }
                     )
     _log(

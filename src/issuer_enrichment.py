@@ -49,6 +49,11 @@ def infer_sector_industry(asset_name: str, issuer_name: str, asset_type: str, ra
     elif asset_type == "bond":
         industry = industry or "Fixed Income"
         sector = sector or "Fixed Income"
+    elif asset_type == "structured_note":
+        # Bank debt paying an index return: the issuer's name ("Goldman Sachs")
+        # must not file it under Financials next to the bank's shares.
+        industry = "Structured Note"
+        sector = "Fixed Income"
     elif asset_type == "option":
         industry = industry or "Listed Option"
         sector = sector or _classify_sector(normalize_whitespace(f"{issuer_name} {asset_name}")) or "Derivatives"

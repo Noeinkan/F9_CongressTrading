@@ -442,7 +442,7 @@ export function Tickers() {
             <ChartCard
               collapsible
               title="Trade history"
-              caption="Most recent disclosures on this ticker. The Return column shows the market move from the trade date to today, using the local Polygon daily-bar cache."
+              caption="Most recent disclosures on this ticker. The Return column shows what each trade earned from its date to today, using the local Polygon daily-bar cache: on a sale, a fall since then counts as a loss avoided (positive)."
               testId="tickers-trade-history"
             >
               <AmountRangeFilter

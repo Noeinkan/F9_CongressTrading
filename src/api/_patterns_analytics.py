@@ -124,7 +124,7 @@ _OPTION_WORD_FALSE_FRIENDS = re.compile(
     re.IGNORECASE,
 )
 
-_NON_OPTION_ASSET_TYPES = frozenset({"etf", "bond", "mutual_fund", "annuity"})
+_NON_OPTION_ASSET_TYPES = frozenset({"etf", "bond", "mutual_fund", "annuity", "structured_note"})
 _PUT_WORD = re.compile(r"\bputs?\b", re.IGNORECASE)
 _CALL_WORD = re.compile(r"\bcalls?\b", re.IGNORECASE)
 _OPTION_WORD = re.compile(r"\boptions?\b", re.IGNORECASE)

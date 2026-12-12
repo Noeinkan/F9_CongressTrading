@@ -24,6 +24,7 @@ import json
 import os
 import re
 import sqlite3
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -37,7 +38,7 @@ from .config import (
     SENATE_RAW_DIR,
     fmp_api_key,
 )
-from .parse_ptr import _dedupe_rows, _extract_owner_type, _normalize_asset_name, _senate_transaction_type
+from .parse_ptr import _extract_owner_type, _normalize_asset_name, _senate_transaction_type
 from .utils import normalize_key, normalize_whitespace, parse_date
 
 _UUID_RE = re.compile(r"/search/view/(?:ptr|paper)/([0-9a-fA-F-]{8,})/?")
@@ -162,14 +163,17 @@ def store_rows(
                 "filing_date": first.get("disclosureDate") or "",
                 "trades": [],
             }
-        seen = {_row_key(t) for t in doc["trades"]}
+        # Counted, not a set: two identical rows in one filing are two trades.
+        # A row counts as new only past the copies the file already holds.
+        stored = Counter(_row_key(t) for t in doc["trades"])
+        polled: Counter[tuple[str, ...]] = Counter()
         added = []
         for row in batch:
             key = _row_key(row)
-            if key in seen:
+            polled[key] += 1
+            if polled[key] <= stored[key]:
                 any_known = True
                 continue
-            seen.add(key)
             added.append(row)
         if added:
             if not doc["trades"]:
@@ -252,7 +256,7 @@ def parse_senate_fmp_json(path: Path) -> tuple[dict[str, str | None], list[dict[
                 "parse_warning": None if transaction_date else "missing_transaction_date",
             }
         )
-    return header, _dedupe_rows(rows)
+    return header, rows
 
 
 def _last_name_key(name: str) -> str:

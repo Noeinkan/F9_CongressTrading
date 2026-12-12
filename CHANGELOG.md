@@ -5,6 +5,22 @@ All notable changes to this project are recorded here. The format follows
 version numbers: each section is dated by its last change. Entries before
 2026-11 were rebuilt from the git history on 2026-12-08 and are summarised.
 
+## 2026-12-12
+
+### Fixed
+- **Structured notes no longer count as the issuing bank's shares.** Notes, MTNs and
+  index-linked products (e.g. Goldman Sachs notes on the S&P 500 or MSCI EAFE) lose the
+  bank's ticker, so they leave ticker pages, buy/sell flow, alerts and P&L. Applied when
+  rows are read (`repository._prepare_transactions`) and when they are resolved
+  (`ticker_lookup.resolve_asset`); the disclosure text is kept as filed. House rows coded
+  `[CS]` (corporate bonds) or `[GS]` (government securities) show no P&L either.
+- A trade newer than the last cached price shows no return instead of a made-up 0%.
+- On a sale, Return and P&L now share a sign: a fall after the sale is a loss avoided
+  (positive). The ticker-level return is weighted by the money invested, not by the size
+  of each trade's P&L.
+- Identical rows in one Senate filing (two same-day purchases of the same amount) are
+  kept as two trades; the House PDF dedupe now tells owners apart.
+
 ## 2026-12-06
 
 ### Added

@@ -81,6 +81,39 @@ def sanitize_transaction_date(
     return transaction_date
 
 
+# Structured products: bank-issued notes whose return follows an index or a
+# basket (S&P 500, MSCI EAFE, ...), not the issuing bank's shares. Disclosures
+# often name only the issuer ("Goldman Sachs ... Linked Note"), so a resolver
+# that reads the name maps the row onto GS / MS / JPM common stock and the
+# dashboard shows a bank-stock purchase that never happened. Matching any of
+# these takes the row's ticker away (``repository._prepare_transactions`` and
+# ``ticker_lookup.resolve_asset``), keeping the raw description untouched.
+_STRUCTURED_PRODUCT_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bMTNs?\b", re.I),
+    re.compile(r"\bMedium[\s-]+Term\b", re.I),
+    re.compile(r"\bStructured\s+(?:Notes?|Products?|Investments?|Certificates?|CDs?)\b", re.I),
+    re.compile(r"\bLinked\s+(?:Notes?|CDs?|Certificates?|Securities)\b", re.I),
+    re.compile(r"\b(?:Market|Index|Equity)[\s-]+Linked\b", re.I),
+    re.compile(r"\bAuto[\s-]?call(?:able)?\b", re.I),
+    re.compile(r"\bBarrier\s+(?:Notes?|Securities)\b", re.I),
+    re.compile(r"\bBuffered\s+(?:Notes?|PLUS|Return|Securities)\b", re.I),
+    re.compile(r"\bContingent\s+(?:Coupon|Income|Interest)\b", re.I),
+    re.compile(r"\bPrincipal[\s-]+Protect(?:ed|ion)\b", re.I),
+    re.compile(r"\bReverse\s+Convertibles?\b", re.I),
+)
+
+
+# One alternation of the same patterns, for vectorised pandas ``str.contains``.
+STRUCTURED_PRODUCT_RE = re.compile(
+    "|".join(f"(?:{p.pattern})" for p in _STRUCTURED_PRODUCT_PATTERNS), re.I
+)
+
+
+def is_structured_product(asset_name_raw: str | None) -> bool:
+    """True when the disclosed asset is a structured note, not the issuer's stock."""
+    return bool(STRUCTURED_PRODUCT_RE.search(asset_name_raw or ""))
+
+
 # Heuristics for asset kinds that do not have a continuous market price on
 # Polygon (or any retail quote feed) — Treasury notes, municipal / corporate
 # bonds, money-market funds, college / water / hospital / school district
@@ -115,6 +148,12 @@ _NON_EQUITY_ASSET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bRILA\b", re.I),
     re.compile(r"\bAnnuity\b", re.I),
     re.compile(r"\[VA\]", re.I),
+    # House PTR asset-class codes declared by the filer: [CS] corporate
+    # securities (bonds and notes), [GS] government securities and agency
+    # debt. A bank bond tagged [CS] still resolves to the bank's ticker, and
+    # pricing it as that stock would invent a P&L.
+    re.compile(r"\[(?:CS|GS)\]"),
+    *_STRUCTURED_PRODUCT_PATTERNS,
 )
 
 
@@ -124,9 +163,9 @@ def is_non_equity_asset(ticker: str | None, asset_name_raw: str | None = "") -> 
     Used by the API to mark rows whose P&L / Return columns can never
     populate from the Polygon daily-bar cache (Treasury notes, municipal
     bonds, bond funds, etc.). The check intentionally accepts the raw
-    ``asset_name_raw`` string from the disclosure so the suffix tags
-    parsed by the PTR/FD pipelines (e.g. ``[GS]`` for Goldman Sachs, ``[CS]``
-    for corporate Schwab, ``[ST]`` for stock) do not defeat the match.
+    ``asset_name_raw`` string from the disclosure, including the House
+    asset-class code: ``[ST]`` stock stays equity, ``[CS]`` corporate bonds
+    and notes and ``[GS]`` government securities do not.
     """
     text = f"{ticker or ''} {asset_name_raw or ''}"
     if not text.strip():
@@ -254,8 +293,17 @@ def make_transaction_source_hash(
     transaction_type: str | None,
     amount_range: str | None,
     owner_type: str | None = None,
+    occurrence: int = 0,
 ) -> str:
-    return make_content_hash(
+    """Identity of one disclosed row inside its filing.
+
+    ``occurrence`` counts earlier rows of the same filing with identical
+    fields (0 for the first). Two genuine purchases can match on every field;
+    without it they share a hash and the second is upserted onto the first.
+    The first occurrence hashes exactly as before, so re-ingesting an old
+    filing never duplicates the rows already stored.
+    """
+    parts = [
         document_hash,
         str(source_page) if source_page is not None else None,
         transaction_date,
@@ -263,7 +311,10 @@ def make_transaction_source_hash(
         transaction_type,
         amount_range,
         owner_type,
-    )
+    ]
+    if occurrence > 0:
+        parts.append(f"occurrence:{occurrence}")
+    return make_content_hash(*parts)
 
 
 # Standard House/Senate PTR disclosure buckets (lower → upper). Used to repair

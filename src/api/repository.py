@@ -17,7 +17,7 @@ import pandas as pd
 
 from ..config import DB_PATH, HOUSE_PTR_PDF_URL
 from ..db import get_connection, init_db, upsert_asset_resolution, upsert_issuer
-from ..utils import coerce_amount_bounds, normalize_whitespace
+from ..utils import STRUCTURED_PRODUCT_RE, coerce_amount_bounds, normalize_whitespace
 from ._constants import (
     NORMALIZED_EXPORT_PATH,
     REVIEW_COLUMNS,
@@ -304,6 +304,19 @@ def _prepare_transactions(frame: pd.DataFrame) -> pd.DataFrame:
     annuity_mask = data["asset_type"].astype(str).str.strip().str.lower().eq("annuity")
     if annuity_mask.any():
         data.loc[annuity_mask, "ticker"] = ""
+    # Structured notes stored before the resolver knew them still carry the
+    # issuing bank's ticker (GS, MS, JPM): strip it here so they leave ticker
+    # pages, buy/sell flow and P&L until a re-resolve cleans the rows.
+    tickered = data["ticker"].ne("")
+    if tickered.any():
+        structured_mask = tickered & data["asset_name_raw"].astype(str).str.contains(
+            STRUCTURED_PRODUCT_RE, regex=True
+        )
+        if structured_mask.any():
+            data.loc[structured_mask, "ticker"] = ""
+            data.loc[structured_mask, "asset_type"] = "structured_note"
+            data.loc[structured_mask, "sector"] = "Fixed Income"
+            data.loc[structured_mask, "industry"] = "Structured Note"
     data["transaction_type"] = data["transaction_type"].fillna("unknown")
     data["transaction_type_label"] = data["transaction_type"].map(transaction_type_display_label)
     data["month"] = data["transaction_date"].dt.to_period("M").dt.to_timestamp()
