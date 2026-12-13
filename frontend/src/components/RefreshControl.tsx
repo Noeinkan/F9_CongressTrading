@@ -123,8 +123,12 @@ export function RefreshControl() {
     statusText = refreshData.phase_label || refreshData.current_step || "Starting…";
     statusColor = "navy";
   } else if (status === "succeeded") {
-    statusText = finishedLabel(refreshData.finished_at);
-    statusColor = "teal";
+    const houseFailed = refreshData.result.house_failed_years;
+    const houseMissing = Array.isArray(houseFailed) && houseFailed.length > 0;
+    statusText = houseMissing
+      ? "Updated, but the House site was down"
+      : finishedLabel(refreshData.finished_at);
+    statusColor = houseMissing ? "orange" : "teal";
   } else if (status === "failed") {
     statusText = failedMessage ?? "Refresh failed";
     statusColor = "red";

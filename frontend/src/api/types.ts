@@ -129,6 +129,7 @@ export type HomeTransactionRow = {
   amount_range_raw: string;
   filing_date: string | null;
   disclosure_url: string;
+  read_from?: string;
 };
 
 export type HomeRankRow = {
@@ -230,6 +231,7 @@ export type CongressFilingRow = {
   member: string;
   chamber: string;
   disclosure_url: string;
+  read_from?: string;
   party: string;
   state: string;
   doc_id: string;
@@ -639,6 +641,7 @@ export type MemberTickerRow = {
   amount_high: number | null;
   amount_range_raw: string;
   disclosure_url?: string;
+  read_from?: string;
   price_trade?: string | null;
   price_session?: string | null;
   price_asof?: string | null;
@@ -795,6 +798,7 @@ export type TickerTransactionRow = {
   issuer_name: string;
   asset_name_raw?: string;
   disclosure_url?: string;
+  read_from?: string;
   price_trade?: string | null;
   price_session?: string | null;
   price_asof?: string | null;
@@ -883,6 +887,7 @@ export type ExecutiveTransactionRow = Record<string, unknown> & {
   source_url?: string;
   raw_document_path?: string;
   disclosure_url?: string;
+  read_from?: string;
   doc_id?: string;
 };
 
@@ -943,4 +948,29 @@ export type ExecutiveTransactionsParams = {
   filing_doc_id?: string;
   page?: number;
   page_size?: number;
+};
+
+/** A row read from a scanned filing that failed a check and waits for confirmation. */
+export type ScanHoldRow = {
+  id: number;
+  reason: string;
+  source_page: number;
+  transaction_date: string;
+  owner_type: string;
+  asset_name_raw: string;
+  transaction_type: string;
+  amount_range_raw: string;
+  member: string;
+  filing_date: string;
+  doc_id: string;
+  pdf_url: string;
+};
+
+export type ScanHoldsResponse = {
+  rows: ScanHoldRow[];
+  total: number;
+  limit: number;
+  offset: number;
+  trade_types: string[];
+  amounts: string[];
 };

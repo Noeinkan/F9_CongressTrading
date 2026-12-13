@@ -481,6 +481,7 @@ export function Tickers() {
                               label={row.transaction_type_label}
                               amountRangeRaw={row.amount_range_raw}
                               size="xs"
+                              readFrom={row.read_from}
                             />
                           </Table.Td>
                           <Table.Td>

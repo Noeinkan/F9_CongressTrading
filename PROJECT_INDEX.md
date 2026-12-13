@@ -12,11 +12,19 @@ For CLI commands, data model, and conventions see **AGENTS.md**.
 | `utils.py` | Shared utilities (`normalize_key`, text helpers) |
 | `main.py` | CLI entrypoint (argparse) |
 | `ingest_house.py` | House PTR + FD ingest orchestrator (batch parse/persist) |
+| `ingest_house_scans.py` | Scanned (image-only) House PTRs, newest first, within a time limit; runs after `ingest_house` in `ingest-all` |
+| `scan_grid.py` | Upright page + ruled table of a scanned PTR: columns, rows, ink in a cell |
+| `scan_layouts.py` | Column proportions of the 16 known paper forms; a page that matches none is unread, never guessed |
+| `scan_text.py` | Dates, owners and asset names from table cells (RapidOCR + Tesseract, both local) |
+| `parse_ptr_scan.py` | Rows of a scanned PTR plus `scan_doubt`, the failed check that sends a row to the Review page |
+| `scan_names.py` | Cautious company match for misread names: near-identical to one known name, or no ticker |
+| `scan_store.py` | Saves clean rows in `transactions` (`read_from='scan'`), doubtful ones in `scan_holds`; confirm / discard |
 | `house_ptr_download.py` | House PTR PDF autodownload + local zip extract |
 | `house_ptr_repair.py` | House PTR filing/date repair, duplicate merge, backfill |
 | `member_parties.py` | Legislators map: name → party/state matcher, party backfill + API overlay |
 | `member_states.py` | State + party for PTR-created members (FD metadata by `doc_id`, else legislators map) |
 | `member_names.py` | Filer name for unreadable House PTR headers (FD metadata by `doc_id`); renames doc-number members |
+| `nightly_status.py` | Record of the last nightly run, behind the dashboard's "Auto-update" line |
 | `post_ingest.py` | Exports + behaviour patterns + Telegram alerts + digest after an ingest; final phase of the Refresh job |
 | `patterns_export.py` | Nightly `data/behaviour_*.csv` (unusual trades, busy spells, shared timing) |
 | `pytest_leftovers.py` | One-shot cleanup of old test-run rows in the real DB; called from `ingest-all` |
@@ -110,6 +118,7 @@ the dashboard describe a trade identically.
 | `home.ts` | Home page query hooks |
 | `raw.ts` | Raw transactions table hooks |
 | `review.ts` | Review queue hooks |
+| `scans.ts` | Scanned rows waiting for confirmation: list, confirm, discard |
 | `patterns.ts` | Patterns page hooks |
 | `members.ts` | Members page hooks |
 | `tickers.ts` | Tickers leaderboard / list hooks |
@@ -167,6 +176,8 @@ the dashboard describe a trade identically.
 | `MemberLink.tsx` / `TickerLink.tsx` | In-app entity links |
 | `MemberNamesLinks.tsx` | Comma-separated member links |
 | `DirectionBadge.tsx` | Buy/sell/other badge |
+| `ScannedMark.tsx` | "Scanned" mark on trades read from a paper filing (shown by `DirectionBadge`) |
+| `ScanHolds.tsx` | Review card: confirm or discard doubtful scanned rows |
 | `BehaviourPatterns.tsx` | Patterns cards: unusual for the politician, same stock same time, backtest |
 | `PillStrip.tsx` | Horizontal filter/selection pills |
 | `AmountRangeFilter.tsx` | Amount low/high filter control |

@@ -40,6 +40,10 @@ vi.mock("@/components/RefreshControl", () => ({
   RefreshControl: () => <div data-testid="topbar-refresh" />,
 }));
 
+vi.mock("@/components/NightlyStatus", () => ({
+  NightlyStatus: () => <div data-testid="nightly-status" />,
+}));
+
 function renderTopBar(path = "/") {
   return render(
     <MantineProvider>
@@ -81,12 +85,14 @@ describe("TopBar", () => {
   it("shows the refresh control off-demo", () => {
     renderTopBar();
     expect(screen.getByTestId("topbar-refresh")).toBeInTheDocument();
+    expect(screen.getByTestId("nightly-status")).toBeInTheDocument();
   });
 
   it("hides the refresh control on the demo", () => {
     useDemoStatusMock.mockReturnValue({ data: { enabled: true, hiddenRoutes: [] } });
     renderTopBar();
     expect(screen.queryByTestId("topbar-refresh")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("nightly-status")).not.toBeInTheDocument();
   });
 
   it("shows all 6 nav links on desktop", () => {

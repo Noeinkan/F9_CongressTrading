@@ -54,11 +54,19 @@ fi
 
 mkdir -p "$LOG_DIR"
 
+# The dashboard's "Last automatic update" line reads what this records
+# (src/nightly_status.py). Best-effort: it must never fail the night.
+export CONGRESS_NIGHTLY_RUN=1
+record_status() {
+  (cd "$REPO" && "$PYTHON" -m src.main nightly-status "$@") || true
+}
+
 on_error() {
   local rc=$?
   local line="${1:-unknown}"
   {
     echo "[$(date -Iseconds)] FAILED at line ${line} (rc=${rc})"
+    record_status fail --message "The nightly update stopped with an error, so some data may be missing."
     # Best-effort alert. It must never turn a data failure into a shell error,
     # hence the `|| true`: if Telegram is also down, the log line above stands.
     cd "$REPO" 2>/dev/null && "$PYTHON" -m src.main notify-failure \
@@ -83,13 +91,27 @@ notify_rc=0
   echo "[$(date -Iseconds)] nightly ingest starting (pid=$$)"
   echo "HEAD: $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo unknown)"
   cd "$REPO"
+  record_status start
 
   # ingest-all reads the House Clerk's yearly index but never re-downloads it,
   # so without this step the House side froze at whatever index was on disk
   # (12-16 Sep 2026: four nights, six filings missed). --refresh re-fetches the
   # current year, exactly as the sidebar Refresh button does.
   echo "--- download-house-fd ---"
-  "$PYTHON" -m src.main download-house-fd --refresh
+  # If the Clerk's site is down the rest of the night still runs on the copy
+  # already on disk, but it says so: this used to end as "done (rc=0)".
+  if ! "$PYTHON" -m src.main download-house-fd --refresh; then
+    record_status problem --message "The House filing list could not be downloaded, so new House trades may be missing."
+    "$PYTHON" -m src.main notify-failure \
+      --message "House filing list not downloaded: new House trades may be missing tonight. The rest of the ingest carries on. Log: ${LOG}" || true
+  fi
+
+  # New Executive filings added to the registry, as the Refresh button does.
+  # Files already on disk are skipped, so most nights this asks for nothing.
+  echo "--- download-oge ---"
+  if ! "$PYTHON" -m src.main download-oge; then
+    record_status problem --message "An Executive (OGE) filing could not be downloaded."
+  fi
 
   echo "--- ingest-all ---"
   "$PYTHON" -m src.main ingest-all
@@ -121,6 +143,11 @@ notify_rc=0
   # F2. scripts/run_alpha_flow.sh exits 0 in that case.
   echo "--- alpha-flow digest ---"
   bash "$REPO/scripts/run_alpha_flow.sh" || echo "alpha-flow: digest command failed; congress ingest still succeeded"
+
+  if [ "$notify_rc" -ne 0 ]; then
+    record_status problem --message "The data is up to date, but the Telegram message was not delivered."
+  fi
+  record_status finish
 
   if [ "$notify_rc" -ne 0 ]; then
     echo "[$(date -Iseconds)] nightly ingest done, NOTIFICATIONS FAILED (rc=${notify_rc})"

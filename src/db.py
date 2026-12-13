@@ -289,6 +289,46 @@ def init_db(conn: sqlite3.Connection) -> None:
         )
         """
     )
+    # One row per scanned (image-only) filing already read, so a filing that really
+    # has nothing to report, or that cannot be read, is not read again every night.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS scan_filings (
+            filing_id INTEGER PRIMARY KEY,
+            reader_version INTEGER NOT NULL,
+            status TEXT NOT NULL,
+            pages INTEGER NOT NULL DEFAULT 0,
+            unread_pages TEXT NOT NULL DEFAULT '',
+            read_at TEXT DEFAULT (datetime('now')),
+            FOREIGN KEY(filing_id) REFERENCES filings(id)
+        )
+        """
+    )
+    # Scanned rows that failed a check. Deliberately not in ``transactions``: every
+    # reader of that table (alerts, exports, SearchForAlpha) would count them.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS scan_holds (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            filing_id INTEGER NOT NULL,
+            source_page INTEGER NOT NULL,
+            source_row TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            transaction_date TEXT NOT NULL DEFAULT '',
+            owner_type TEXT NOT NULL DEFAULT '',
+            asset_name_raw TEXT NOT NULL DEFAULT '',
+            transaction_type TEXT NOT NULL DEFAULT '',
+            amount_range_raw TEXT NOT NULL DEFAULT '',
+            created_at TEXT DEFAULT (datetime('now')),
+            updated_at TEXT DEFAULT (datetime('now')),
+            FOREIGN KEY(filing_id) REFERENCES filings(id),
+            UNIQUE(filing_id, source_page, source_row)
+        )
+        """
+    )
+    # 'scan' when the row was read from an image, '' for every other source.
+    _ensure_columns(conn, "transactions", {"read_from": "TEXT NOT NULL DEFAULT ''"})
     _ensure_columns(
         conn,
         "asset_resolution_cache",
@@ -592,6 +632,7 @@ def insert_transaction(
     source_page: int | None,
     source_row: str | None,
     source_hash: str | None = None,
+    read_from: str = "",
 ) -> int:
     asset_name_raw_value = _text(asset_name_raw)
     source_hash_value = _text(source_hash) or make_content_hash(
@@ -609,8 +650,9 @@ def insert_transaction(
             filing_id, issuer_id, transaction_date, owner_type, asset_name_raw,
             asset_name_normalized, asset_type, ticker, cusip_or_figi,
             transaction_type, amount_low, amount_high, amount_range_raw,
-            confidence_score, review_status, source_page, source_row, source_hash
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            confidence_score, review_status, source_page, source_row, source_hash,
+            read_from
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(filing_id, source_hash) DO UPDATE SET
             issuer_id=excluded.issuer_id,
             asset_name_normalized=excluded.asset_name_normalized,
@@ -642,6 +684,7 @@ def insert_transaction(
             source_page,
             _text(source_row),
             source_hash_value,
+            _text(read_from),
         ),
     )
     row = conn.execute(

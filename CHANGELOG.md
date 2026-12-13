@@ -5,9 +5,29 @@ All notable changes to this project are recorded here. The format follows
 version numbers: each section is dated by its last change. Entries before
 2026-11 were rebuilt from the git history on 2026-12-08 and are summarised.
 
+## 2026-12-13
+
+### Added
+- **Trades from scanned House filings.** Paper filings are images, so they showed no trades
+  (most of Khanna's and McCaul's). `ingest-house-scans` now reads them on our own machines,
+  with no outside service, and runs inside `ingest-all` for at most 20 minutes a night
+  (`HOUSE_SCAN_MAX_MINUTES`). These trades carry a "Scanned" mark in every table.
+- **"Scanned trades to confirm"** on the Review page: rows with an unclear name, date, type or
+  amount wait there, with a link to the PDF page, and count nowhere until confirmed.
+
 ## 2026-12-12
 
+### Added
+- **"Auto-update" line** under the Refresh button (in the menu on phones): when the nightly job
+  last updated the data, red with the reason when a night was missed, failed or left something
+  out. The job records it in `data/cache/nightly_status.json` (`src/nightly_status.py`,
+  `GET /api/admin/nightly-status`).
+- The nightly job also runs `download-oge`, as the Refresh button does.
+
 ### Fixed
+- **A House Clerk outage is no longer silent.** A failed index download deleted the copy on
+  disk and the night still logged "done (rc=0)". The old copy is now kept, the rest of the
+  night runs, a Telegram alert goes out and the dashboard says House trades may be missing.
 - **Structured notes no longer count as the issuing bank's shares.** Notes, MTNs and
   index-linked products (e.g. Goldman Sachs notes on the S&P 500 or MSCI EAFE) lose the
   bank's ticker, so they leave ticker pages, buy/sell flow, alerts and P&L. Applied when

@@ -11,6 +11,8 @@ stay retryable when the toolchain is missing.
 """
 from __future__ import annotations
 
+import os
+import shutil
 from functools import lru_cache
 from pathlib import Path
 
@@ -19,10 +21,39 @@ class OcrUnavailableError(RuntimeError):
     """Raised when Tesseract and/or Poppler are not installed or not callable."""
 
 
+def configure_tesseract() -> None:
+    """Point pytesseract at the binary; raise OcrUnavailableError when missing.
+
+    The Windows installer does not add itself to PATH, so its default folder is
+    tried as well.
+    """
+    try:
+        import pytesseract
+    except ImportError as exc:
+        raise OcrUnavailableError("pytesseract is not installed (see requirements.txt)") from exc
+
+    # Ingest already runs several files at once; more threads only fight for cores.
+    os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+    if shutil.which("tesseract"):
+        return
+    for root in ("ProgramFiles", "LOCALAPPDATA"):
+        base = os.environ.get(root)
+        for middle in ("", "Programs"):
+            candidate = Path(base or "", middle, "Tesseract-OCR", "tesseract.exe")
+            if base and candidate.is_file():
+                pytesseract.pytesseract.tesseract_cmd = str(candidate)
+                return
+    raise OcrUnavailableError(
+        "Tesseract is not installed. On Debian/Ubuntu: apt install tesseract-ocr. "
+        "On Windows: winget install UB-Mannheim.TesseractOCR"
+    )
+
+
 @lru_cache(maxsize=1)
 def ocr_available() -> bool:
     """Return True when pdf2image + pytesseract + system binaries work."""
     try:
+        configure_tesseract()
         import pytesseract
         from pdf2image.exceptions import PDFInfoNotInstalledError
 

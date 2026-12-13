@@ -34,6 +34,7 @@ import { PageState } from "@/components/PageState";
 import { PillStrip } from "@/components/PillStrip";
 import { PriceOverlayChart } from "@/components/PriceOverlayChart";
 import { RankBars } from "@/components/RankBars";
+import { ScannedMark } from "@/components/ScannedMark";
 import { TickerLink } from "@/components/TickerLink";
 import { TickerTimeline } from "@/components/TickerTimeline";
 import { COPY } from "@/copy";
@@ -383,6 +384,7 @@ export function Home() {
                             >
                               {row.transaction_type_label || "—"}
                             </Badge>
+                            <ScannedMark readFrom={row.read_from} />
                           </Table.Td>
                           <Table.Td>{formatDate(row.transaction_date)}</Table.Td>
                           <Table.Td>{formatDate(row.filing_date)}</Table.Td>

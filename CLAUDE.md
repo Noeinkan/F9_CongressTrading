@@ -36,6 +36,15 @@ The Streamlit dashboard has been replaced by a **FastAPI JSON API (`src/api/`) +
 
 Since 2026-10-26 `efdsearch.senate.gov` refuses the VPS and Italian connections (Akamai "Access Denied"). Senate trades now come from Financial Modeling Prep (`src/senate_fmp.py`, `FMP_API_KEY`): its free plan returns only the newest 25 rows, so `poll-senate-fmp` runs every 30 minutes from cron and merges into `data/raw/senate/fmp/<eFD uuid>.json`. A poll whose 25 rows are all new may have missed some and sends one "Senate trades may be missing" notice. `ingest-senate` parses those files like eFD HTML; an eFD copy of the same filing still wins.
 
+## Scanned House filings
+
+Paper PTRs are images with no text; `src/ingest_house_scans.py` reads them locally (OpenCV for the table, RapidOCR + Tesseract for the text, no paid service).
+
+- The amount is an X in a column, so `scan_layouts.py` must recognise the printed form. A new form means new widths there, never a looser tolerance: one lost line shifts every amount.
+- Doubtful rows live in `scan_holds`, **never in `transactions`**: alerts, exports and SearchForAlpha read that table and would count them. The Review page confirms or discards them.
+- Scanned trades carry `transactions.read_from = 'scan'`; any new trade table must show it (`DirectionBadge readFrom=`).
+- Raise `READER_VERSION` in `scan_store.py` to read again the filings that gave no trades.
+
 ## SearchForAlpha digest hook
 
 After notifications, `scripts/nightly_ingest.sh` runs `scripts/run_alpha_flow.sh`, which asks SearchForAlpha's lab container to write the alpha digest from this SQLite and F8's DuckDB. The nightly job runs as `deploy`, which is not in the docker group, so the script runs the one command `/etc/sudoers.d/f9-alpha-flow` allows, word for word. A missing container is logged and never fails the night.
@@ -50,6 +59,7 @@ reports pipeline staleness.
 
 - CLI: `notify-events`, `notify-digest`, `notify-test`, `notify-failure` (all take `--dry-run`).
 - Wired into `scripts/nightly_ingest.sh`; **no second cron entry needed** — the digest gates itself on `CONGRESS_NOTIFY_DIGEST_WEEKDAY`. Cron file: `deploy/f9-congress-trading.cron`.
+- The nightly script records start/problem/fail/finish with `nightly-status` (`src/nightly_status.py`), which feeds the dashboard's "Auto-update" line. Code shared with the Refresh button reports through `record_problem_if_nightly`.
 - The sidebar Refresh job ends with `src/post_ingest.py` (exports → alerts → digest with `force=True` and a 12 h `cooldown_hours`, so a double click sends one digest; `POST /api/admin/send-digest` is the explicit resend, no cooldown). Keep its steps in step with the nightly script; tests patch `src.post_ingest.run_post_ingest` so a refresh test never writes CSVs or calls Telegram.
 - **Invariant to preserve:** the `last_transaction_id` high-water mark advances *only* after Telegram confirms delivery, so an outage delays alerts instead of dropping them (`tests/test_notify_service.py` locks this down).
 - Rows filed more than `CONGRESS_NOTIFY_MAX_FILING_AGE_DAYS` (30) ago are loaded but never alerted on, so a backfill (the first Senate download reaches back to 2023) stays silent (`recent_filings` in `events.py`).

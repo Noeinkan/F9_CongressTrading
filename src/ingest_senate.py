@@ -20,6 +20,7 @@ from .db import (
     upsert_member,
 )
 from .member_states import ptr_member_state_and_party
+from .nightly_status import record_problem_if_nightly
 from .parse_fd import iter_fd_files, parse_fd_txt, parse_fd_xml
 from .parse_ptr import parse_ptr_pdf_safe, parse_senate_ptr_html
 from .senate_fmp import (
@@ -71,6 +72,7 @@ def _auto_download_senate(
     except Exception as exc:
         detail = f"Senate eFD download failed ({type(exc).__name__}: {exc}). Parsing files already on disk."
         print(detail, flush=True)
+        record_problem_if_nightly("The Senate site could not be read, so new Senate trades may be missing.")
         try:
             from .notify.service import send_failure_alert
 
@@ -98,6 +100,7 @@ def _poll_fmp_senate() -> None:
     except Exception as exc:
         detail = f"Senate FMP poll failed ({exc}). Parsing files already on disk."
         print(detail, flush=True)
+        record_problem_if_nightly("The Senate feed could not be read, so new Senate trades may be missing.")
         _send_alert("Senate FMP poll failed", detail)
         return
     print(result.summary(), flush=True)

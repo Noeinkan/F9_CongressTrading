@@ -17,6 +17,8 @@ WRITE_ROUTES = [
     ("/api/review/items/1/resolve", {"ticker": "AAPL", "apply_to_asset": False}, "DEMO_LOCKED"),
     ("/api/review/items/1/accept", {"apply_to_asset": False}, "DEMO_LOCKED"),
     ("/api/review/items/1/dismiss", None, "DEMO_LOCKED"),
+    ("/api/review/scans/1/approve", {"asset_name": "X"}, "DEMO_LOCKED"),
+    ("/api/review/scans/1/dismiss", None, "DEMO_LOCKED"),
     ("/api/admin/refresh-data", {"restart": True}, "DEMO_READ_ONLY"),
     ("/api/admin/refresh-data/cancel", None, "DEMO_READ_ONLY"),
 ]

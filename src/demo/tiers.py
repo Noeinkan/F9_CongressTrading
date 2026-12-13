@@ -57,7 +57,7 @@ LOCKED_FEATURES: tuple[LockedFeature, ...] = (
             "Resolving, accepting and dismissing review rows comes with full access. "
             "The queue itself stays open to read."
         ),
-        routes=(("POST", "/api/review/items/"),),
+        routes=(("POST", "/api/review/items/"), ("POST", "/api/review/scans/")),
     ),
 )
 

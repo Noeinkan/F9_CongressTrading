@@ -35,6 +35,7 @@ TRANSACTION_COLUMNS = [
     "raw_document_path",
     "doc_id",
     "source_hash",
+    "read_from",
 ]
 
 REVIEW_COLUMNS = [
@@ -118,7 +119,8 @@ SELECT
     f.source_url AS source_url,
     f.raw_document_path AS raw_document_path,
     f.doc_id AS doc_id,
-    t.source_hash AS source_hash
+    t.source_hash AS source_hash,
+    t.read_from AS read_from
 FROM transactions t
 JOIN filings f ON f.id = t.filing_id
 JOIN members m ON m.id = f.member_id

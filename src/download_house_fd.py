@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+import zipfile
 from collections.abc import Callable, Iterable
 from datetime import datetime
 from pathlib import Path
@@ -44,7 +45,34 @@ def house_fd_refresh_force_years(now: datetime | None = None) -> set[int]:
     return years
 
 
+def failed_refresh_years(
+    force_years: Iterable[int], completed: Iterable[int], now: datetime | None = None
+) -> list[int]:
+    """Years that had to be re-fetched and were not.
+
+    In January the Clerk may not have published the new year's file yet, so its
+    absence is normal; an outage still shows through the previous year.
+    """
+    now = now or datetime.now()
+    missing = set(force_years) - set(completed)
+    if now.month == 1:
+        missing.discard(now.year)
+    return sorted(missing)
+
+
 def _download_zip(url: str, dest: Path, *, headers: dict[str, str]) -> None:
+    """Download to a temporary file first, so a failure leaves the zip on disk as it was."""
+    part = dest.with_name(dest.name + ".part")
+    try:
+        _stream_to(url, part, headers=headers)
+        if not zipfile.is_zipfile(part):
+            raise RuntimeError(f"{url} did not return a valid zip file")
+        part.replace(dest)
+    finally:
+        part.unlink(missing_ok=True)
+
+
+def _stream_to(url: str, dest: Path, *, headers: dict[str, str]) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     with requests.get(url, headers=headers, stream=True, timeout=120) as resp:
         resp.raise_for_status()
@@ -157,14 +185,10 @@ def download_house_fd_bulk(
                 _download_zip(url, dest_zip, headers=headers)
             except requests.HTTPError as exc:
                 print(f"Errore HTTP per anno {year}: {exc}")
-                if dest_zip.exists():
-                    dest_zip.unlink(missing_ok=True)
                 _report_year_progress()
                 continue
             except Exception as exc:
                 print(f"Errore download anno {year}: {exc}")
-                if dest_zip.exists():
-                    dest_zip.unlink(missing_ok=True)
                 _report_year_progress()
                 continue
         elif extract and not dest_txt.exists():

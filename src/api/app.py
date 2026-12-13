@@ -18,7 +18,7 @@ from ..demo.config import demo_mode
 from ..demo.readonly import DemoReadOnlyMiddleware
 from . import owner_login, settings
 from .repository import polygon_daily_bar_cache_size
-from .routers import admin, executive, home, members, patterns, raw, review, senate, tickers
+from .routers import admin, executive, home, members, patterns, raw, review, scans, senate, tickers
 from .security import current_user, login_session, logout_session, require_auth
 
 
@@ -132,6 +132,7 @@ def create_app() -> FastAPI:
     app.include_router(home.router)
     app.include_router(raw.router)
     app.include_router(review.router)
+    app.include_router(scans.router)
     app.include_router(patterns.router)
     app.include_router(members.router)
     app.include_router(tickers.router)

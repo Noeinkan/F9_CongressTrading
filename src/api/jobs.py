@@ -287,7 +287,11 @@ def run_ingest_all(
         from datetime import datetime
 
         from ..config import START_YEAR
-        from ..download_house_fd import download_house_fd_bulk, house_fd_refresh_force_years
+        from ..download_house_fd import (
+            download_house_fd_bulk,
+            failed_refresh_years,
+            house_fd_refresh_force_years,
+        )
 
         if force_reparse:
             os.environ[_force_reparse_env_key] = "1"
@@ -335,6 +339,14 @@ def run_ingest_all(
             cancel_event=cancel_event,
             progress_hook=fd_hook,
         )
+        house_failed_years = failed_refresh_years(
+            years if overwrite else force_years, completed_years, now
+        )
+        if house_failed_years:
+            print(
+                f"House FD: the Clerk's list was not refreshed for {house_failed_years}; "
+                "carrying on with the copy on disk."
+            )
 
         # Validazione post-estrazione: conferma quanti PTR sono effettivamente nei metadata.
         per_year: list[dict[str, int]] = []
@@ -358,6 +370,7 @@ def run_ingest_all(
             "overwrite": overwrite,
             "force_extract": force_extract,
             "force_years": sorted(force_years),
+            "house_failed_years": house_failed_years,
             "skip_senate": skip_senate,
             "house_fd_rows_total": total_rows,
             "house_fd_rows_ptr": total_ptr,

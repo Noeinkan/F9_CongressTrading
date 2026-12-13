@@ -27,6 +27,7 @@ import { useFilters } from "@/components/FilterContext";
 import { KpiTile } from "@/components/KpiTile";
 import { MemberLink } from "@/components/MemberLink";
 import { PageState } from "@/components/PageState";
+import { ScanHolds } from "@/components/ScanHolds";
 import { SectionIntro } from "@/components/SectionIntro";
 import { TickerLink } from "@/components/TickerLink";
 import { COPY } from "@/copy";
@@ -245,6 +246,8 @@ export function Review() {
               }}
             />
           </SimpleGrid>
+
+          <ScanHolds />
 
           <ChartCard collapsible title={COPY.review.recordsCard} testId="review-records-card">
             {data.kpis.total_count === 0 ? (

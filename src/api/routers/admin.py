@@ -42,6 +42,14 @@ def refresh_data_status(_user: str = Depends(require_admin)) -> dict[str, object
     return job_manager.get_state()
 
 
+@router.get("/nightly-status")
+def nightly_status(_user: str = Depends(require_admin)) -> dict[str, object]:
+    """When the scheduled nightly ingest last updated the data, and whether it went well."""
+    from ...nightly_status import read_status
+
+    return read_status()
+
+
 @router.post("/refresh-data")
 def refresh_data_start(
     payload: RefreshDataRequest,

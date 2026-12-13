@@ -60,6 +60,7 @@ _PROFILE_DRILL_COLUMNS = [
     "amount_high",
     "amount_range_raw",
     "disclosure_url",
+    "read_from",
     "price_trade",
     "price_session",
     "price_asof",

@@ -739,7 +739,7 @@ def ticker_profile(frame: pd.DataFrame, ticker: str) -> dict[str, Any]:
     tx_columns = [
         "member", "chamber", "party", "ticker", "transaction_type", "transaction_type_label",
         "transaction_date", "filing_date", "amount_low", "amount_high", "amount_range_raw",
-        "issuer_name", "asset_name_raw", "disclosure_url",
+        "issuer_name", "asset_name_raw", "disclosure_url", "read_from",
     ]
     tx_df = sub.sort_values(["transaction_date", "member"], ascending=[False, True]).copy()
     if "transaction_type_label" not in tx_df.columns:

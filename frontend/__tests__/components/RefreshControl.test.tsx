@@ -119,6 +119,14 @@ describe("RefreshControl", () => {
     expect(await screen.findByTestId("sidebar-refresh-success")).toHaveTextContent("Refresh completed");
   });
 
+  it("says so when the House list could not be downloaded", () => {
+    useRefreshStatus.mockReturnValue({
+      data: { status: "succeeded", progress: 100, result: { house_failed_years: [2026] } },
+    });
+    renderControl();
+    expect(screen.getByTestId("topbar-refresh-status")).toHaveTextContent("House site was down");
+  });
+
   it("offers a retry and shows the error after a failure", () => {
     useRefreshStatus.mockReturnValue({
       data: {

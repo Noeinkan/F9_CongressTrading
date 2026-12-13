@@ -48,6 +48,7 @@ _LATEST_COLUMNS = [
     "amount_range_raw",
     "filing_date",
     "disclosure_url",
+    "read_from",
 ]
 
 _NET_TRADE_CSV_COLS = [

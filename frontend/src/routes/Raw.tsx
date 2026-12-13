@@ -67,6 +67,7 @@ function cellContent(
           <DirectionBadge
             label={value}
             amountRangeRaw={(row.amount_range_raw as string | null | undefined) ?? null}
+            readFrom={row.read_from as string | null | undefined}
           />
         );
       }

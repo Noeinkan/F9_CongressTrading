@@ -13,6 +13,7 @@ which keep the detail. What changed when: [CHANGELOG.md](CHANGELOG.md).
 - [x] 1.4 Executive branch: OGE 278-T trades and 278e holdings, with OCR for scanned PDFs <!-- size: L; done: 2026-07-30 -->
 - [x] 1.5 Nightly ingest on the VPS with an alert on failure <!-- size: M; done: 2026-09-16 -->
 - [x] 1.6 Senate trades from Financial Modeling Prep every 30 minutes, since efdsearch refuses the VPS <!-- size: M; done: 2026-11-26 -->
+- [x] 1.7 Trades from scanned House filings, read on our own machines; doubtful rows wait on the Review page <!-- size: L; done: 2026-12-13 -->
 
 ## 2. Dashboard <!-- due: 2026-11-30 -->
 

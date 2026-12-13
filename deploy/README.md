@@ -15,7 +15,7 @@ Ensure `main` is pushed to GitHub (`git push origin main`), then from the repo r
 ssh root@77.42.70.26 'REPO_DIR=/opt/F9_CongressTrading bash -s' < deploy/deploy.sh
 ```
 
-If the repo lives elsewhere on the VPS, set `REPO_DIR` to that path. The script runs `git pull`, installs Python requirements, builds the React frontend (`npm ci && npm run build`), and restarts `congress-api` and `congress-web` if systemd is installed.
+If the repo lives elsewhere on the VPS, set `REPO_DIR` to that path. The script runs `git pull`, installs Python requirements, builds the React frontend (`npm ci && npm run build`), and restarts `congress-api` and `congress-web` if systemd is installed. `npm ci` is skipped when the lockfile has not changed, and the build when nothing under `frontend/` has; `FULL=1` forces both.
 
 ### One-shot deploy (Windows)
 
@@ -46,6 +46,8 @@ ssh root@77.42.70.26 'cd /opt/F9_CongressTrading && git pull --ff-only origin ma
 # Debian/Ubuntu VPS
 sudo apt install -y tesseract-ocr poppler-utils
 ```
+
+- **Scanned House filings** need `tesseract-ocr` too, plus `opencv-python-headless`, `rapidocr` and `onnxruntime` from `requirements.txt`. Without Tesseract the nightly job skips them and says so in the log. It spends at most `HOUSE_SCAN_MAX_MINUTES` (20) a night on them, newest first. To read the whole backlog at once, as the user that runs the nightly job: `.venv/bin/python -m src.main ingest-house-scans`.
 
 Windows (local ingest): install [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) and [Poppler for Windows](https://github.com/oschwartz10612/poppler-windows/releases), then add both `bin/` folders to `PATH`. Re-ingest with:
 

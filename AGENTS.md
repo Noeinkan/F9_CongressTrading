@@ -49,6 +49,7 @@ All CLI: **`python -m src.main <command>`** from repo root.
 | `download-oge` | OGE Executive PDFs (278-T + 278e) → `data/raw/oge/<doc_id>.pdf` from the hard-coded registry in `src/oge_source.py` (`--filer NAME`, `--overwrite`). Conservative 1 req/sec; fails loud on 404. |
 
 | `ingest-house` | House PTR + FD pipeline |
+| `ingest-house-scans` | Reads House PTRs that are scanned images (`--minutes N`; no limit by default). `ingest-all` runs it with `HOUSE_SCAN_MAX_MINUTES` (20; 0 = off). Needs Tesseract |
 
 | `ingest-senate` | Senate PTR: eFD PDF/HTML in `data/raw/senate/` plus FMP JSON in `data/raw/senate/fmp/` (an eFD file of the same filing wins). With `FMP_API_KEY` set it polls FMP once first |
 
@@ -75,6 +76,7 @@ All CLI: **`python -m src.main <command>`** from repo root.
 
 | `notify-test` | Sends one test message — the fastest check that the bot token and chat id still work. |
 
+| `nightly-status` | `start`, `problem`, `fail`, `finish` (`--message`): records the night for the dashboard's "Auto-update" line; called by `scripts/nightly_ingest.sh`. |
 | `notify-failure` | One-line "nightly job failed" alert; called from the `ERR` trap in `scripts/nightly_ingest.sh` (`--message`). |
 
 
@@ -124,11 +126,19 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 | `main.py` | CLI entrypoint (argparse) |
 
 | `ingest_house.py` | House PTR + FD ingest orchestrator (batch parse/persist) |
+| `ingest_house_scans.py` | Scanned (image-only) House PTRs, newest first, within a time limit; runs after `ingest_house` in `ingest-all` |
+| `scan_grid.py` | Upright page + ruled table of a scanned PTR: columns, rows, ink in a cell |
+| `scan_layouts.py` | Column proportions of the 16 known paper forms; a page that matches none is unread, never guessed |
+| `scan_text.py` | Dates, owners and asset names from table cells (RapidOCR + Tesseract, both local) |
+| `parse_ptr_scan.py` | Rows of a scanned PTR plus `scan_doubt`, the failed check that sends a row to the Review page |
+| `scan_names.py` | Cautious company match for misread names: near-identical to one known name, or no ticker |
+| `scan_store.py` | Saves clean rows in `transactions` (`read_from='scan'`), doubtful ones in `scan_holds`; confirm / discard |
 | `house_ptr_download.py` | House PTR PDF autodownload + local zip extract |
 | `house_ptr_repair.py` | House PTR filing/date repair, duplicate merge, backfill |
 | `member_parties.py` | congress-legislators map (`data/legislators_parties.json`): name → party/state matcher, `enrich-member-parties` backfill, API party overlay |
 | `member_states.py` | State + party for PTR-created members (PTRs carry no state): from `fd_filings` by `doc_id`, else the legislators map; runs at PTR ingest and as a backfill at the start of `ingest_house` |
 | `member_names.py` | House PTRs whose PDF header has no filer name: name from `fd_filings` by `doc_id` (never the document number); renames legacy doc-number members at the start of `ingest_house` |
+| `nightly_status.py` | Record of the last nightly run (`data/cache/nightly_status.json`), written by the `nightly-status` command, read by `GET /api/admin/nightly-status` |
 | `post_ingest.py` | After an ingest: CSV exports, behaviour patterns (`patterns_export.py`), Telegram alerts, digest. Last phase of the sidebar Refresh job (digest on any weekday, skipped if one went out in the last 12 h; `POST /api/admin/send-digest` resends on request); no step can fail the job |
 | `pytest_leftovers.py` | Deletes rows an old test run wrote into the real DB (paths under `pytest-of-*`); run by `ingest-all` only, never inside `ingest_house`, so tests can't delete their own rows |
 | `re_resolve_tickers.py` | Re-resolve ticker/issuer on existing SQLite transactions |

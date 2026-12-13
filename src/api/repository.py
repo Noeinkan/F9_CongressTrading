@@ -325,6 +325,7 @@ def _prepare_transactions(frame: pd.DataFrame) -> pd.DataFrame:
         data["source_hash"] = data["source_hash"].map(
             lambda x: "" if pd.isna(x) else str(x).strip()
         )
+    data["read_from"] = data["read_from"].map(lambda x: "" if pd.isna(x) else str(x))
     data["source_url"] = data["source_url"].map(lambda x: "" if pd.isna(x) else str(x).strip())
     data["raw_document_path"] = data["raw_document_path"].map(
         lambda x: "" if pd.isna(x) else str(x).strip()

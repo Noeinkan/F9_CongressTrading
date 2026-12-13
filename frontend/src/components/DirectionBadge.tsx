@@ -1,5 +1,6 @@
 import { Badge, type MantineColor } from "@mantine/core";
 
+import { ScannedMark } from "@/components/ScannedMark";
 import { classifyTransaction, directionColor, rangeOpacity } from "@/utils/transactions";
 
 type Variant = "filled" | "light" | "outline";
@@ -19,6 +20,8 @@ type DirectionBadgeProps = {
   amountRangeRaw?: string | null;
   size?: "xs" | "sm" | "md" | "lg";
   testId?: string;
+  /** Where the row was read from; "scan" adds the scanned mark. */
+  readFrom?: string | null;
 };
 
 /**
@@ -31,6 +34,7 @@ export function DirectionBadge({
   amountRangeRaw,
   size = "sm",
   testId,
+  readFrom,
 }: DirectionBadgeProps) {
   const direction = classifyTransaction(label);
   const color: MantineColor = (directionColor(direction) as MantineColor) ?? "gray";
@@ -39,8 +43,11 @@ export function DirectionBadge({
   const dataAttrs: Record<string, string> = { "data-direction": direction };
   if (testId) dataAttrs["data-testid"] = testId;
   return (
-    <Badge color={color} variant={variant} size={size} {...dataAttrs}>
-      {label}
-    </Badge>
+    <>
+      <Badge color={color} variant={variant} size={size} {...dataAttrs}>
+        {label}
+      </Badge>
+      <ScannedMark readFrom={readFrom} />
+    </>
   );
 }

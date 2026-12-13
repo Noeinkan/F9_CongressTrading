@@ -5,7 +5,8 @@
 # What it does:
 #   1. git pull --ff-only (refuses to merge/rebase; manual intervention required otherwise)
 #   2. pip install -r requirements.txt into the project venv
-#   3. npm ci && npm run build for the React frontend
+#   3. npm ci && npm run build for the React frontend, each skipped when its
+#      inputs match the last successful run
 #   4. Restart congress-api + congress-web via systemctl (only if systemd is available)
 #
 # Run from the repo root on the VPS:
@@ -16,6 +17,9 @@
 #
 # Skip the frontend rebuild (faster, e.g. backend-only change):
 #   SKIP_FRONTEND=1 bash deploy.sh
+#
+# Force npm ci and the build even if nothing changed:
+#   FULL=1 bash deploy.sh
 #
 # Skip the service restart (e.g. you're restarting by hand):
 #   SKIP_RESTART=1 bash deploy.sh
@@ -53,14 +57,28 @@ if [[ "${SKIP_FRONTEND:-0}" != "1" ]]; then
     echo "Missing frontend/ directory in $REPO_DIR." >&2
     exit 1
   fi
-  pushd frontend >/dev/null
-  if [[ ! -d node_modules ]]; then
-    npm ci
+  # Each stamp is written only after its step succeeds, and lives in the folder the
+  # step wipes when it runs (npm ci: node_modules, vite: dist). So a failed step, or
+  # a build started by hand, removes it and is never mistaken for a good one.
+  modules_stamp="frontend/node_modules/.deploy-stamp"
+  build_stamp="frontend/dist/.deploy-stamp"
+  modules_id="$(node -v) $(git rev-parse HEAD:frontend/package.json HEAD:frontend/package-lock.json | tr '\n' ' ')"
+  build_id="$(node -v) $(git rev-parse HEAD:frontend)"
+  # Files edited or added by hand on the server are not in build_id: rebuild then.
+  if [[ "${FULL:-0}" != "1" && -f frontend/dist/index.html \
+        && -z "$(git status --porcelain -- frontend)" \
+        && "$(cat "$build_stamp" 2>/dev/null || true)" == "$build_id" ]]; then
+    echo "Frontend unchanged: keeping the current build."
   else
-    npm ci
+    if [[ "${FULL:-0}" != "1" && "$(cat "$modules_stamp" 2>/dev/null || true)" == "$modules_id" ]]; then
+      echo "Frontend libraries unchanged: skipping npm ci."
+    else
+      (cd frontend && npm ci)
+      echo "$modules_id" > "$modules_stamp"
+    fi
+    (cd frontend && npm run build)
+    echo "$build_id" > "$build_stamp"
   fi
-  npm run build
-  popd >/dev/null
 else
   echo "=== frontend build: SKIPPED (SKIP_FRONTEND=1) ==="
 fi

@@ -27,6 +27,16 @@ def build_parser() -> argparse.ArgumentParser:
             "Di default ingest-house riprocessa solo i PDF nuovi o modificati."
         ),
     )
+    scans_p = sub.add_parser(
+        "ingest-house-scans",
+        help="Read the House PTRs that are scanned images (text recognition on this machine).",
+    )
+    scans_p.add_argument(
+        "--minutes",
+        type=float,
+        default=None,
+        help="Stop after this many minutes; the rest is read next time. Default: no limit.",
+    )
     sub.add_parser(
         "verify-house-coverage",
         help="Verifica metadata FD House su disco e freshness fd_filings (anni da HOUSE_COVERAGE_MIN_YEAR)",
@@ -299,7 +309,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="Stampa il messaggio senza inviarlo.",
     )
 
+    nightly_status_p = sub.add_parser(
+        "nightly-status",
+        help="Registra l'esito del job notturno mostrato nella dashboard (usato da nightly_ingest.sh).",
+    )
+    nightly_status_p.add_argument("event", choices=["start", "problem", "fail", "finish"])
+    nightly_status_p.add_argument("--message", default="", help="Testo mostrato nella dashboard.")
+
     return parser
+
+
+def _read_new_scans() -> None:
+    """Scanned House filings, within the nightly time limit; never fails the night."""
+    from .ingest_house_scans import ingest_house_scans, scan_max_minutes
+
+    minutes = scan_max_minutes()
+    if minutes <= 0:
+        return
+    try:
+        ingest_house_scans(max_minutes=minutes)
+    except Exception as exc:
+        print(f"Scanned House filings skipped: {exc}", flush=True)
 
 
 def main() -> None:
@@ -313,6 +343,19 @@ def main() -> None:
 
     parser = build_parser()
     args = parser.parse_args()
+
+    if args.command == "nightly-status":
+        from . import nightly_status
+
+        if args.event == "start":
+            nightly_status.record_start()
+        elif args.event == "problem":
+            nightly_status.record_problem(args.message)
+        elif args.event == "fail":
+            nightly_status.record_failure(args.message)
+        else:
+            nightly_status.record_finish()
+        return
 
     if args.command == "download-oge":
         from .download_oge import download_oge_filings
@@ -362,7 +405,11 @@ def main() -> None:
         return
 
     if args.command == "download-house-fd":
-        from .download_house_fd import download_house_fd_bulk, house_fd_refresh_force_years
+        from .download_house_fd import (
+            download_house_fd_bulk,
+            failed_refresh_years,
+            house_fd_refresh_force_years,
+        )
 
         now = datetime.now()
         if args.years is None:
@@ -372,12 +419,15 @@ def main() -> None:
         # Same rule as the dashboard Refresh job (src/api/jobs.py), so the nightly
         # run and the button discover new House filings the same way.
         force_years = house_fd_refresh_force_years(now) if args.refresh else set()
-        download_house_fd_bulk(
+        completed = download_house_fd_bulk(
             years,
             overwrite=args.overwrite,
             extract=not args.zip_only,
             force_years=force_years,
         )
+        failed = failed_refresh_years(force_years, completed, now)
+        if failed:
+            raise SystemExit(f"download-house-fd: index not refreshed for {failed}; the copy on disk was kept.")
         return
 
     if args.command == "ingest-house":
@@ -386,6 +436,10 @@ def main() -> None:
         if getattr(args, "force_reparse", False):
             os.environ["HOUSE_INGEST_FORCE_REPARSE_PDFS"] = "1"
         ingest_house()
+    elif args.command == "ingest-house-scans":
+        from .ingest_house_scans import ingest_house_scans
+
+        ingest_house_scans(max_minutes=args.minutes)
     elif args.command == "verify-house-coverage":
         from .db import get_connection, init_db
         from .house_coverage import print_house_coverage_report
@@ -415,6 +469,7 @@ def main() -> None:
         if leftovers["filings"] or leftovers["files_ingested"]:
             print(f"Removed rows left by an old test run: {leftovers}")
         ingest_house()
+        _read_new_scans()
         ingest_senate()
         ingest_oge()
     elif args.command == "export-csv":

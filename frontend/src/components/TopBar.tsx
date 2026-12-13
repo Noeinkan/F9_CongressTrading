@@ -1,9 +1,10 @@
-import { Group, Menu, Text } from "@mantine/core";
+import { Group, Menu, Stack, Text } from "@mantine/core";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useMemo, useState } from "react";
 
 import { DonateButton } from "./DonateButton";
 import { FeedbackButton } from "./FeedbackButton";
+import { NightlyStatus } from "./NightlyStatus";
 import { PeriodFilter } from "./PeriodFilter";
 import { RefreshControl } from "./RefreshControl";
 import { BackToSibling, SiblingAppsMenu, useCurrentTicker, useSiblingApps } from "./SiblingApps";
@@ -42,8 +43,10 @@ const burgerStyle = {
 function MobilePagesMenu({
   items,
   onFeedback,
+  showNightly,
 }: {
   items: readonly NavItem[];
+  showNightly: boolean;
   onFeedback: () => void;
 }) {
   const location = useLocation();
@@ -95,6 +98,7 @@ function MobilePagesMenu({
           </>
         ) : null}
         <Menu.Divider />
+        {showNightly ? <NightlyStatus inline /> : null}
         <Menu.Item onClick={onFeedback} data-testid="mobile-feedback">
           Feedback
         </Menu.Item>
@@ -136,7 +140,11 @@ export function TopBar() {
         data-testid="topbar-mobile"
       >
         <Group gap={6} wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
-          <MobilePagesMenu items={navItems} onFeedback={() => setFeedbackOpen(true)} />
+          <MobilePagesMenu
+            items={navItems}
+            onFeedback={() => setFeedbackOpen(true)}
+            showNightly={!isDemo}
+          />
           <Text
             component={Link}
             to="/"
@@ -184,7 +192,13 @@ export function TopBar() {
       </Group>
       <Group gap="sm" wrap="nowrap">
         <PeriodFilter />
-        {isDemo ? null : <RefreshControl />}
+        {isDemo ? null : (
+          // Stacked: the bar has no width to spare next to the page links.
+          <Stack gap={2}>
+            <RefreshControl />
+            <NightlyStatus />
+          </Stack>
+        )}
         <BackToSibling />
         <SiblingAppsMenu />
         <FeedbackButton />
