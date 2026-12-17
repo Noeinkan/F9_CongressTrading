@@ -222,6 +222,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     export_behaviour.add_argument("--out-dir", type=Path, default=Path("data"))
 
+    export_recent = sub.add_parser(
+        "export-recent-trades",
+        help="Write data/db/recent_trades.json, the recently filed trades SearchForAlpha's digest reads",
+    )
+    export_recent.add_argument("--out", type=Path, default=None)
+
     rr = sub.add_parser(
         "re-resolve-tickers",
         help="Ricalcola ticker/issuer su tutte le transazioni SQLite (no re-parse PDF; usa testo disclosure + cache/API)",
@@ -496,6 +502,10 @@ def main() -> None:
         from .patterns_export import export_behaviour_patterns
 
         print(export_behaviour_patterns(args.out_dir))
+    elif args.command == "export-recent-trades":
+        from .recent_trades_export import export_recent_trades
+
+        print(export_recent_trades(args.out))
     elif args.command == "warm-polygon-price-cache":
         from datetime import date as date_cls
 
@@ -543,7 +553,7 @@ def main() -> None:
         from datetime import date as date_cls
 
         from .db import get_connection, init_db
-        from .polygon_prices import warm_yahoo_price_cache_for_db
+        from .polygon_prices import warm_yahoo_price_cache_for_db, yahoo_cache_problem
 
         as_of = date_cls.today()
         if getattr(args, "as_of", None):
@@ -571,8 +581,11 @@ def main() -> None:
                     "SELECT COUNT(DISTINCT ticker) AS c FROM yahoo_daily_bar_cache"
                 ).fetchone()["c"]
                 print(f"  → {cached:,} ticker coperti da yahoo_daily_bar_cache.")
+                problem = yahoo_cache_problem(_conn, as_of=as_of)
             finally:
                 _conn.close()
+            if problem:
+                raise SystemExit(f"warm-yahoo-price-cache: {problem}")
     elif args.command == "warm-price-cache":
         from datetime import date as date_cls
 

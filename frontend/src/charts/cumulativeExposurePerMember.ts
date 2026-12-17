@@ -1,3 +1,5 @@
+import { format } from "echarts";
+
 import type { TickerCumulativeExposureRow } from "@/api/types";
 
 import { TRADE_TYPE_COLOR as TYPE_COLORS } from "./palette";
@@ -22,7 +24,7 @@ const MEMBER_PALETTE = [
   "#dc2626", // dark red
 ];
 
-function memberColor(index: number): string {
+export function cumulativeMemberColor(index: number): string {
   return MEMBER_PALETTE[index % MEMBER_PALETTE.length] ?? "#94a3b8";
 }
 
@@ -42,15 +44,13 @@ function compactCurrency(v: number): string {
   return `${sign}$${abs}`;
 }
 
-// Format the x-axis time tick as a short, scannable date. ECharts' default for
-// "time" axes is "yyyy-MM-dd" which is too dense to read at the widths we have.
-function formatXDate(value: number): string {
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  // Prefer local calendar components so UTC midnight epoch ms does not shift
-  // the month label west of UTC.
-  return d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-}
+const DAY_MS = 86_400_000;
+const tooltipCurrency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
 
 // Pick a "nice" round axis domain that contains [dataMin, dataMax] and snaps
 // to a clean tick interval. The result also covers at least the first
@@ -65,6 +65,7 @@ function computeSharedDomain(dataMin: number, dataMax: number): {
   // the chart.
   const lo = Math.min(0, dataMin);
   const hi = Math.max(0, dataMax);
+  if (lo === hi) return { min: 0, max: 1, interval: 1 };
 
   // Round magnitude up to the next 1, 2, 2.5, 5 × 10^k to get a clean tick
   // interval. We aim for ~4–6 ticks across the range.
@@ -85,60 +86,36 @@ function computeSharedDomain(dataMin: number, dataMax: number): {
   return { min: niceMin, max: niceMax, interval: niceInterval };
 }
 
-export type CumulativeExposurePerMemberMeta = {
-  members: string[];
-  memberColors: string[];
-  typeColors: Record<string, string>;
-  types: string[];
-};
-
-/** Fixed chart height — single shared canvas, not one panel per member. */
-export const CUMULATIVE_EXPOSURE_CHART_HEIGHT = 480;
+export const CUMULATIVE_EXPOSURE_CHART_HEIGHT = 360;
 
 export function buildCumulativeExposurePerMemberOption(
   rows: TickerCumulativeExposureRow[],
-  members: string[],
-  /** Phone layout: end labels show only the midpoint, so the plot keeps its width. */
-  compact = false,
+  orderedMembers: string[],
+  { visibleMembers = orderedMembers, showRanges = false, compact = false } = {},
 ): Record<string, unknown> | null {
-  if (!rows.length || !members.length) return null;
+  const selected = new Set(visibleMembers);
+  const plottedMembers = orderedMembers.filter((member) => selected.has(member));
+  const visibleRows = rows.filter((row) => selected.has(row.member));
+  const firstRow = rows[0];
+  if (!firstRow || !visibleRows.length || !plottedMembers.length) return null;
 
-  // Largest absolute net first so legend + default visibility emphasize
-  // the most consequential members.
-  const memberRank = new Map<string, number>();
-  members.forEach((m) => {
-    const memberRows = rows.filter((r) => r.member === m);
-    const lastNet = memberRows[memberRows.length - 1]?.cumulative_net ?? 0;
-    memberRank.set(m, Math.abs(lastNet));
-  });
-  const orderedMembers = [...members].sort((a, b) => {
-    const ra = memberRank.get(a) ?? 0;
-    const rb = memberRank.get(b) ?? 0;
-    if (rb !== ra) return rb - ra;
-    return a.localeCompare(b);
-  });
-
-  const memberColorMap: Record<string, string> = {};
-  orderedMembers.forEach((m, i) => {
-    memberColorMap[m] = memberColor(i);
-  });
-
-  const firstDate = rows.reduce(
-    (acc, r) => (acc == null || r.transaction_date < acc ? r.transaction_date : acc),
-    null as string | null,
+  // Keep the same time window while the dollar scale follows the selection.
+  const firstDate = Date.parse(rows.reduce(
+    (earliest, row) => row.transaction_date < earliest ? row.transaction_date : earliest,
+    firstRow.transaction_date,
+  ));
+  const lastDate = Date.parse(rows.reduce(
+    (latest, row) => row.transaction_date > latest ? row.transaction_date : latest,
+    firstRow.transaction_date,
+  ));
+  const datePadding = firstDate === lastDate ? DAY_MS : 0;
+  const dataMin = visibleRows.reduce(
+    (min, row) => Math.min(min, row.cumulative_net, showRanges ? row.cumulative_low : 0),
+    0,
   );
-  const lastDate = rows.reduce(
-    (acc, r) => (acc == null || r.transaction_date > acc ? r.transaction_date : acc),
-    null as string | null,
-  );
-
-  const dataMin = rows.reduce(
-    (acc, r) => Math.min(acc, r.cumulative_net, r.cumulative_low),
-    Number.POSITIVE_INFINITY,
-  );
-  const dataMax = rows.reduce(
-    (acc, r) => Math.max(acc, r.cumulative_net, r.cumulative_high),
-    Number.NEGATIVE_INFINITY,
+  const dataMax = visibleRows.reduce(
+    (max, row) => Math.max(max, row.cumulative_net, showRanges ? row.cumulative_high : 0),
+    0,
   );
   const sharedYDomain = computeSharedDomain(dataMin, dataMax);
 
@@ -156,34 +133,29 @@ export function buildCumulativeExposurePerMemberOption(
     markLine: {
       symbol: "none",
       silent: true,
-      label: {
-        show: true,
-        position: "insideEndTop",
-        color: "#64748b",
-        fontSize: 11,
-        fontWeight: 600,
-        formatter: "$0",
-      },
+      label: { show: false },
       lineStyle: { color: "#94a3b8", type: "dashed", width: 1.25 },
       data: [{ yAxis: 0 }],
     },
   });
 
-  orderedMembers.forEach((member, i) => {
-    const accent = memberColorMap[member]!;
-    const memberRows = rows
+  plottedMembers.forEach((member, i) => {
+    const accent = cumulativeMemberColor(orderedMembers.indexOf(member));
+    const memberRows = visibleRows
       .filter((r) => r.member === member)
-      .sort((a, b) => (a.transaction_date < b.transaction_date ? -1 : 1));
-    const lineData = memberRows.map((r) => [r.transaction_date, r.cumulative_net]);
+      .sort((a, b) => a.transaction_date.localeCompare(b.transaction_date));
     const last = memberRows[memberRows.length - 1];
+    const plotRows = last && Date.parse(last.transaction_date) < lastDate
+      ? [...memberRows, { ...last, transaction_date: new Date(lastDate).toISOString().slice(0, 10) }]
+      : memberRows;
+    const lineData = plotRows.map((r) => [Date.parse(r.transaction_date), r.cumulative_net]);
 
-    // Uncertainty band: stacked stepped areas. Same `name` as the median
-    // line so legend clicks hide/show the whole member (band + line + dots).
-    const hasBand = memberRows.some((r) => hasWideRange(r.cumulative_low, r.cumulative_high));
+    // Stack the width on the floor even when the floor is negative.
+    const hasBand = showRanges && memberRows.some((r) => hasWideRange(r.cumulative_low, r.cumulative_high));
     if (hasBand) {
-      const lowData = memberRows.map((r) => [r.transaction_date, r.cumulative_low]);
-      const bandHeight = memberRows.map((r) => [
-        r.transaction_date,
+      const lowData = plotRows.map((r) => [Date.parse(r.transaction_date), r.cumulative_low]);
+      const bandHeight = plotRows.map((r) => [
+        Date.parse(r.transaction_date),
         Math.max(0, r.cumulative_high - r.cumulative_low),
       ]);
       series.push({
@@ -210,8 +182,9 @@ export function buildCumulativeExposurePerMemberOption(
         showSymbol: false,
         symbol: "none",
         lineStyle: { opacity: 0, width: 0 },
-        areaStyle: { color: `${accent}40` },
+        areaStyle: { color: accent, opacity: 0.14 },
         stack: `band-${i}`,
+        stackStrategy: "all",
         silent: true,
         tooltip: { show: false },
         legendHoverLink: false,
@@ -220,7 +193,7 @@ export function buildCumulativeExposurePerMemberOption(
       });
     }
 
-    // Stepped cumulative median — primary series (drives legend color).
+    // Stepped cumulative midpoint.
     series.push({
       name: member,
       type: "line",
@@ -232,31 +205,13 @@ export function buildCumulativeExposurePerMemberOption(
       z: 2,
       animationDuration: 250,
       emphasis: { focus: "series", lineStyle: { width: 3.5 } },
-      endLabel: last
-        ? {
-            show: true,
-            formatter: () =>
-              compact
-                ? compactCurrency(last.cumulative_net)
-                : (last.cumulative_label ?? compactCurrency(last.cumulative_net)),
-            color: accent,
-            fontSize: 12,
-            fontWeight: 700,
-            backgroundColor: "rgba(255,255,255,0.96)",
-            borderColor: accent,
-            borderWidth: 1.5,
-            borderRadius: 4,
-            padding: [4, 8],
-            distance: 10,
-          }
-        : undefined,
     });
 
     // Per-transaction markers colored by txn type.
     if (memberRows.length) {
       const markerData = memberRows.map((r) => ({
         name: r.txn_type_label ?? "Trade",
-        value: [r.transaction_date, r.cumulative_net],
+        value: [Date.parse(r.transaction_date), r.cumulative_net],
         cumulative_low: r.cumulative_low,
         cumulative_high: r.cumulative_high,
         itemStyle: {
@@ -264,8 +219,6 @@ export function buildCumulativeExposurePerMemberOption(
           borderColor: "#ffffff",
           borderWidth: 1.5,
         },
-        symbol: "circle",
-        symbolSize: 7,
       }));
       series.push({
         name: member,
@@ -281,44 +234,21 @@ export function buildCumulativeExposurePerMemberOption(
     }
   });
 
-  // Legend room scales with member count (scrollable row(s) at top).
-  const legendRows = Math.min(3, Math.ceil(orderedMembers.length / 6));
-  const legendTopPad = 8 + legendRows * 22;
-
   return {
+    useUTC: true,
     grid: {
       left: compact ? 52 : 64,
-      right: compact ? 64 : 168,
-      top: legendTopPad + 8,
-      bottom: 52,
+      right: 20,
+      top: 20,
+      bottom: 50,
       containLabel: false,
-    },
-    legend: {
-      type: "scroll",
-      orient: "horizontal",
-      top: 4,
-      left: 8,
-      right: 8,
-      itemWidth: 14,
-      itemHeight: 10,
-      itemGap: 14,
-      selectedMode: true,
-      textStyle: {
-        fontSize: 12,
-        fontWeight: 600,
-        color: "#0f172a",
-      },
-      pageIconColor: "#334155",
-      pageTextStyle: { color: "#64748b", fontSize: 11 },
-      data: orderedMembers.map((m) => ({
-        name: m,
-        itemStyle: { color: memberColorMap[m] },
-      })),
     },
     xAxis: {
       type: "time",
-      min: firstDate ?? undefined,
-      max: lastDate ?? undefined,
+      min: firstDate - datePadding,
+      max: lastDate + datePadding,
+      minInterval: DAY_MS,
+      splitNumber: compact ? 3 : 6,
       name: "Transaction date",
       nameLocation: "middle",
       nameGap: 28,
@@ -332,9 +262,8 @@ export function buildCumulativeExposurePerMemberOption(
         color: "#334155",
         fontWeight: 500,
         hideOverlap: true,
-        formatter: (v: number) => formatXDate(v),
       },
-      axisLine: { lineStyle: { color: "#94a3b8" } },
+      axisLine: { onZero: false, lineStyle: { color: "#94a3b8" } },
       axisTick: { show: true },
       splitLine: { show: false },
     },
@@ -360,6 +289,7 @@ export function buildCumulativeExposurePerMemberOption(
     series,
     tooltip: {
       trigger: "item",
+      confine: true,
       backgroundColor: "rgba(15, 23, 42, 0.95)",
       borderColor: "transparent",
       textStyle: { color: "#f8fafc", fontSize: 12 },
@@ -367,22 +297,16 @@ export function buildCumulativeExposurePerMemberOption(
       formatter: (params: {
         seriesName?: string;
         name?: string;
-        value: [string, number] | number;
+        value: [number, number] | number;
         data?: {
           name?: string;
-          value?: [string, number];
           cumulative_low?: number;
           cumulative_high?: number;
         };
-        color?: string;
       }) => {
-        const date =
-          (Array.isArray(params.value) ? params.value[0] : params.data?.value?.[0]) ??
-          params.name ??
-          "";
-        const net = Array.isArray(params.value)
-          ? params.value[1]
-          : (params.data?.value?.[1] ?? 0);
+        if (!Array.isArray(params.value)) return "";
+        const [time, net] = params.value;
+        const date = new Date(time).toISOString().slice(0, 10);
         const member = params.seriesName ?? "";
         if (member === "__zero__") return "";
         const type = params.data?.name ?? "";
@@ -391,33 +315,22 @@ export function buildCumulativeExposurePerMemberOption(
         const hi = params.data?.cumulative_high;
         const netLine =
           typeof lo === "number" && typeof hi === "number" && hasWideRange(lo, hi)
-            ? `~${compactCurrency(net)} median<br/><span style="opacity:0.85;font-weight:400;">range ${compactCurrency(lo)} – ${compactCurrency(hi)}</span>`
-            : `${compactCurrency(net)} net`;
+            ? `${tooltipCurrency.format(net)} midpoint<br/><span style="opacity:0.85;font-weight:400;">${tooltipCurrency.format(lo)} to ${tooltipCurrency.format(hi)}</span>`
+            : `${tooltipCurrency.format(net)} net`;
         const typeBlock = type
           ? `<div style="display:flex;align-items:center;gap:6px;">
             <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${typeColor};"></span>
-            <span>${type}</span>
+            <span>${format.encodeHTML(type)}</span>
           </div>`
           : "";
         return `
-          <div style="font-weight:600;margin-bottom:2px;">${member}</div>
-          <div style="opacity:0.8;font-size:11px;margin-bottom:4px;">${date}</div>
+          <div style="font-weight:600;margin-bottom:2px;">${format.encodeHTML(member)}</div>
+          <div style="opacity:0.8;font-size:11px;margin-bottom:4px;">${format.encodeHTML(date)}</div>
           ${typeBlock}
           <div style="margin-top:4px;font-weight:600;">${netLine}</div>
         `;
       },
     },
-    // Hide overlapping end labels when many members share an endpoint.
-    labelLayout: { hideOverlap: true },
     animationDuration: 400,
   };
-}
-
-export function getCumulativeExposurePerMemberMeta(
-  members: string[],
-  rows: TickerCumulativeExposureRow[],
-): CumulativeExposurePerMemberMeta {
-  const memberColors = members.map((_, i) => memberColor(i));
-  const types = [...new Set(rows.map((r) => r.txn_type_label ?? "Unknown"))];
-  return { members, memberColors, typeColors: TYPE_COLORS, types };
 }

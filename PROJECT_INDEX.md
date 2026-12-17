@@ -25,8 +25,9 @@ For CLI commands, data model, and conventions see **AGENTS.md**.
 | `member_states.py` | State + party for PTR-created members (FD metadata by `doc_id`, else legislators map) |
 | `member_names.py` | Filer name for unreadable House PTR headers (FD metadata by `doc_id`); renames doc-number members |
 | `nightly_status.py` | Record of the last nightly run, behind the dashboard's "Auto-update" line |
-| `post_ingest.py` | Exports + behaviour patterns + Telegram alerts + digest after an ingest; final phase of the Refresh job |
+| `post_ingest.py` | Exports + behaviour patterns + trades file for SearchForAlpha + Telegram alerts + digest after an ingest; final phase of the Refresh job |
 | `patterns_export.py` | Nightly `data/behaviour_*.csv` (unusual trades, busy spells, shared timing) |
+| `recent_trades_export.py` | Nightly `data/db/recent_trades.json`: finished rows of the last 60 days for SearchForAlpha's digest |
 | `pytest_leftovers.py` | One-shot cleanup of old test-run rows in the real DB; called from `ingest-all` |
 | `re_resolve_tickers.py` | Re-resolve ticker/issuer on existing SQLite transactions |
 | `ingest_senate.py` | Senate PTR ingest pipeline (eFD HTML, plus FMP JSON files parsed the same way; an eFD copy of a filing wins) |
@@ -223,7 +224,7 @@ Coverage: `test_api_*.py`, `test_re_resolve_tickers.py`, `test_notify_*.py`.
 ## Other
 
 `deploy/` — VPS systemd services (congress-api, congress-web), Caddy config, deploy script, logrotate, env-merge helper.
-`scripts/` — `nightly_ingest.sh` (House index refresh + ingest + exports + notify, with an ERR trap that alerts on failure, then `run_alpha_flow.sh`), `run_alpha_flow.sh` (asks SearchForAlpha's lab container for the alpha digest through one sudo rule; never fails the night), `smoke_apis.py`, `count_empty_tickers.py`.
+`scripts/` — `nightly_ingest.sh` (House index refresh + ingest + exports + notify, with an ERR trap that alerts on failure, then `export-recent-trades`, `run_alpha_flow.sh` and the Yahoo price refresh), `run_alpha_flow.sh` (asks SearchForAlpha's lab container for the alpha digest through one sudo rule; never fails the night), `smoke_apis.py`, `count_empty_tickers.py`.
 `docs/` — [DEMO.md](docs/DEMO.md) (public demo), [cross-app-links.md](docs/cross-app-links.md) (links between the three apps, same file in each repo).
 [ROADMAP.md](ROADMAP.md) — shipped vs open work · [CHANGELOG.md](CHANGELOG.md) — what changed when.
 `bootstrap.ps1` / `deploy_local.ps1` — Windows entrypoints.

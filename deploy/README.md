@@ -223,7 +223,8 @@ script fixes ownership of `data/` and the log, then re-runs itself as `deploy`).
 
 After notifications, the same script runs `scripts/run_alpha_flow.sh`. That
 asks the SearchForAlpha lab container (`site-alpha-lab-web`) to write the
-research digest from this database and F8's DuckDB. It does not download
+research digest from `data/db/recent_trades.json`, which the night job writes
+just before (`export-recent-trades`), and F8's DuckDB. It does not download
 filings. If the container is not running, the log says so and the night still
 counts as a successful ingest. Deploy the lab (`bash deploy.sh` in
 `F2_SearchForAlpha_lab`) before expecting a digest file.
@@ -238,6 +239,11 @@ sudo chmod 440 /etc/sudoers.d/f9-alpha-flow && sudo visudo -c
 ```
 
 Without it the log says "digest not run" every night.
+
+The last step refreshes the daily closes behind the return and P&L columns
+(`warm-yahoo-price-cache`, 10-20 minutes, stopped after 45). When Yahoo answers
+for too few tickers the old prices stay and the dashboard's "Auto-update" line
+says so.
 
 ## Firewall
 

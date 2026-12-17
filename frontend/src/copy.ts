@@ -39,11 +39,8 @@ export const COPY = {
     priceOverlay: "Price & trade overlay",
     memberTimeline: "Member timeline",
     cumulativeExposure: "Net disclosed dollars over time",
-    cumulativeGuideTitle: "How to read this chart",
-    cumulativeGuideLines:
-      "One shared scale · each colored step line is a member · shaded band = disclosure floor–ceiling · step up = buy · step down = sell · click the legend to hide/show members",
     cumulativeGuideNote:
-      "Filings report dollar ranges, not exact amounts. The line is the midpoint estimate; the band is how wide that range can be — a rough activity proxy, not holdings.",
+      "Each line estimates cumulative buys minus sells using the midpoints of disclosed dollar ranges. Hover over a trade to see the estimate and range.",
     noPolygon: "No Polygon cache data for this ticker — run python -m src.main warm-polygon-price-cache",
   },
   patterns: {

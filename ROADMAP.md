@@ -45,6 +45,8 @@ which keep the detail. What changed when: [CHANGELOG.md](CHANGELOG.md).
 - [x] 4.1 One Telegram message per nightly run: options, large trades, member clusters, late filings, weekly digest <!-- size: L; done: 2026-09-12 -->
 - [x] 4.2 Run the SearchForAlpha alpha digest after the nightly ingest <!-- size: S; done: 2026-11-25 -->
 - [x] 4.3 Dashboard links in Telegram default to congress.noeinsolutions.com <!-- size: S; done: 2026-12-06 -->
+- [x] 4.4 Finished trades in one file for the SearchForAlpha digest, so no rule is copied there <!-- size: S; done: 2026-12-14 -->
+- [x] 4.5 Share prices refreshed every night <!-- size: S; done: 2026-12-14 -->
 
 ## 5. Hosting and access <!-- due: 2026-11-30 -->
 

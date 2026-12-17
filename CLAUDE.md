@@ -47,7 +47,7 @@ Paper PTRs are images with no text; `src/ingest_house_scans.py` reads them local
 
 ## SearchForAlpha digest hook
 
-After notifications, `scripts/nightly_ingest.sh` runs `scripts/run_alpha_flow.sh`, which asks SearchForAlpha's lab container to write the alpha digest from this SQLite and F8's DuckDB. The nightly job runs as `deploy`, which is not in the docker group, so the script runs the one command `/etc/sudoers.d/f9-alpha-flow` allows, word for word. A missing container is logged and never fails the night.
+After notifications, `scripts/nightly_ingest.sh` runs `scripts/run_alpha_flow.sh`, which asks SearchForAlpha's lab container to write the alpha digest from `data/db/recent_trades.json` and F8's DuckDB. That file (`export-recent-trades`, `src/recent_trades_export.py`) is the whole contract: every rule about a trade (buy/sell, amounts, party, structured notes) stays here, SearchForAlpha only filters on the user's watchlist and sends. Never rename or drop a field without raising `VERSION` and changing `lib/alpha_flow/sources.py` there. After the digest the script refreshes the Yahoo price cache, which no message waits for. The nightly job runs as `deploy`, which is not in the docker group, so the script runs the one command `/etc/sudoers.d/f9-alpha-flow` allows, word for word. A missing container is logged and never fails the night.
 
 ## Notifications (Telegram)
 
@@ -60,7 +60,7 @@ reports pipeline staleness.
 - CLI: `notify-events`, `notify-digest`, `notify-test`, `notify-failure` (all take `--dry-run`).
 - Wired into `scripts/nightly_ingest.sh`; **no second cron entry needed** — the digest gates itself on `CONGRESS_NOTIFY_DIGEST_WEEKDAY`. Cron file: `deploy/f9-congress-trading.cron`.
 - The nightly script records start/problem/fail/finish with `nightly-status` (`src/nightly_status.py`), which feeds the dashboard's "Auto-update" line. Code shared with the Refresh button reports through `record_problem_if_nightly`.
-- The sidebar Refresh job ends with `src/post_ingest.py` (exports → alerts → digest with `force=True` and a 12 h `cooldown_hours`, so a double click sends one digest; `POST /api/admin/send-digest` is the explicit resend, no cooldown). Keep its steps in step with the nightly script; tests patch `src.post_ingest.run_post_ingest` so a refresh test never writes CSVs or calls Telegram.
+- The sidebar Refresh job ends with `src/post_ingest.py` (exports → behaviour patterns → trades file for SearchForAlpha → alerts → digest with `force=True` and a 12 h `cooldown_hours`, so a double click sends one digest; `POST /api/admin/send-digest` is the explicit resend, no cooldown). Keep its steps in step with the nightly script; tests patch `src.post_ingest.run_post_ingest` so a refresh test never writes CSVs or calls Telegram.
 - **Invariant to preserve:** the `last_transaction_id` high-water mark advances *only* after Telegram confirms delivery, so an outage delays alerts instead of dropping them (`tests/test_notify_service.py` locks this down).
 - Rows filed more than `CONGRESS_NOTIFY_MAX_FILING_AGE_DAYS` (30) ago are loaded but never alerted on, so a backfill (the first Senate download reaches back to 2023) stays silent (`recent_filings` in `events.py`).
 - Detection rules are pure functions over a prepared frame — add a detector in `events.py`, never inline in `service.py`.

@@ -138,11 +138,27 @@ notify_rc=0
   echo "--- notify-digest ---"
   "$PYTHON" -m src.main notify-digest || notify_rc=$?
 
+  # The trades that digest reads (src/recent_trades_export.py). If this fails the
+  # digest still goes out and says its Congress data is old.
+  echo "--- export-recent-trades ---"
+  if ! "$PYTHON" -m src.main export-recent-trades; then
+    record_status problem --message "The trades file for SearchForAlpha was not written, so its digest shows old Congress trades."
+  fi
+
   # SearchForAlpha lab digest. Best-effort: this night's data is already on
   # disk, and the lab container may be absent on a host that has not deployed
   # F2. scripts/run_alpha_flow.sh exits 0 in that case.
   echo "--- alpha-flow digest ---"
   bash "$REPO/scripts/run_alpha_flow.sh" || echo "alpha-flow: digest command failed; congress ingest still succeeded"
+
+  # Daily closes for the return and P&L columns. Nothing refreshed them before, so
+  # they stood still from 3 August to December 2026. Last on purpose: it takes
+  # 10-20 minutes and no message waits for it. The command fails when Yahoo
+  # answered for too few tickers; the old prices stay in place either way.
+  echo "--- warm-yahoo-price-cache ---"
+  if ! timeout 45m "$PYTHON" -m src.main warm-yahoo-price-cache --progress-every 500; then
+    record_status problem --message "Share prices could not be refreshed, so returns may be out of date."
+  fi
 
   if [ "$notify_rc" -ne 0 ]; then
     record_status problem --message "The data is up to date, but the Telegram message was not delivered."

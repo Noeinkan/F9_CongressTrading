@@ -27,6 +27,9 @@ def _patch(
     for name in ("export_csv", "export_fd_csv", "export_review_csv"):
         monkeypatch.setattr(f"src.export_csv.{name}", exporter)
     monkeypatch.setattr("src.patterns_export.export_behaviour_patterns", patterns)
+    monkeypatch.setattr(
+        "src.recent_trades_export.export_recent_trades", lambda: written.append("recent_trades") or "5 trades"
+    )
     monkeypatch.setattr(post_ingest, "DATA_DIR", tmp_path)
     monkeypatch.setattr(
         "src.notify.service.run_event_notifications",
@@ -56,14 +59,16 @@ def test_runs_exports_alerts_then_forced_digest(monkeypatch, tmp_path):
         progress_hook=lambda label, done, total, unit="": progress.append((label, done, total)),
     )
 
-    assert [done for _label, done, _total in progress] == [0, 1, 2, 3, 4]
-    assert written == ["congress_trades.csv", "fd_filings.csv", "review_queue.csv", "behaviour_patterns"]
+    assert [done for _label, done, _total in progress] == [0, 1, 2, 3, 4, 5]
+    assert written == [
+        "congress_trades.csv", "fd_filings.csv", "review_queue.csv", "behaviour_patterns", "recent_trades"
+    ]
     assert digest_calls == [(True, 12)]
     assert summary["patterns"].startswith("3 unusual trades")
     assert summary["alerts"] == "sent - 2 event(s)"
     assert summary["digest"] == "sent - weekly digest"
     assert summary["digest_sent_at"] == "2026-09-12T14:02:00Z"
-    assert [line.split(":")[0] for line in lines] == ["exports", "patterns", "alerts", "digest"]
+    assert [line.split(":")[0] for line in lines] == ["exports", "patterns", "recent_trades", "alerts", "digest"]
 
 
 def test_a_failing_patterns_step_still_sends_alerts(monkeypatch, tmp_path):

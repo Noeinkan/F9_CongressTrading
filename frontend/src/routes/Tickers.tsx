@@ -583,7 +583,7 @@ export function Tickers() {
 
             <ChartCard collapsible title={COPY.tickers.cumulativeExposure} testId="tickers-cumulative">
               <CumulativeExposurePerMember
-                ticker={tickerForView}
+                key={tickerForView}
                 members={cumulative.data?.members ?? []}
                 rows={cumulative.data?.rows ?? []}
                 truncated={cumulative.data?.truncated}

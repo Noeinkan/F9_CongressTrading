@@ -541,6 +541,30 @@ def warm_yahoo_price_cache_for_db(
     )
 
 
+# A weekend plus a holiday fits in this many days, so a listed share always has a bar.
+FRESH_BAR_DAYS = 7
+
+
+def yahoo_cache_problem(conn: sqlite3.Connection, *, as_of: date) -> str:
+    """Why the Yahoo cache cannot be called up to date on ``as_of``; "" when it can.
+
+    ``fetch_yahoo_daily_bars`` answers [] for an unknown ticker and for a refused
+    request alike, so a blocked run looks like a finished one. Delisted shares never
+    get new bars; that is why half the tickers is enough.
+    """
+    cutoff = (as_of - timedelta(days=FRESH_BAR_DAYS)).isoformat()
+    total, fresh = conn.execute(
+        """
+        SELECT COUNT(*), COALESCE(SUM(newest >= ?), 0)
+        FROM (SELECT MAX(bar_date) AS newest FROM yahoo_daily_bar_cache GROUP BY ticker)
+        """,
+        (cutoff,),
+    ).fetchone()
+    if total and fresh * 2 >= total:
+        return ""
+    return f"only {fresh:,} of {total:,} tickers have a price from the last {FRESH_BAR_DAYS} days"
+
+
 def warm_polygon_price_cache_for_db(
     conn: sqlite3.Connection,
     *,

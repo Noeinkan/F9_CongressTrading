@@ -1,13 +1,14 @@
-import { Alert, Box, Group, Text } from "@mantine/core";
-import { useMemo } from "react";
+import { Flex, Group, MultiSelect, Stack, Switch, Text } from "@mantine/core";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import type { TickerCumulativeExposureRow } from "@/api/types";
 import {
   buildCumulativeExposurePerMemberOption,
   CUMULATIVE_EXPOSURE_CHART_HEIGHT,
-  getCumulativeExposurePerMemberMeta,
+  cumulativeMemberColor,
 } from "@/charts/cumulativeExposurePerMember";
+import { TRADE_TYPE_COLOR } from "@/charts/palette";
 import { COPY } from "@/copy";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import { hrefFromChartClick } from "@/utils/entityLinks";
@@ -15,7 +16,6 @@ import { hrefFromChartClick } from "@/utils/entityLinks";
 import { EChartsChart } from "./EChartsChart";
 
 type CumulativeExposurePerMemberProps = {
-  ticker: string;
   members: string[];
   rows: TickerCumulativeExposureRow[];
   truncated?: boolean;
@@ -28,8 +28,8 @@ export function CumulativeExposurePerMember({
 }: CumulativeExposurePerMemberProps) {
   const navigate = useNavigate();
   const phone = useIsMobile();
-  // Same ordering as the chart (largest absolute net first) so the
-  // trade-type key sits above a legend that matches series priority.
+  const [selection, setSelection] = useState<string[] | null>(null);
+  const [showRanges, setShowRanges] = useState(false);
   const orderedMembers = useMemo(() => {
     const lastNetByMember = new Map<string, number>();
     rows.forEach((r) => {
@@ -43,72 +43,76 @@ export function CumulativeExposurePerMember({
     });
   }, [members, rows]);
 
-  const option = buildCumulativeExposurePerMemberOption(rows, members, phone);
-  const meta = getCumulativeExposurePerMemberMeta(orderedMembers, rows);
+  const visibleMembers = selection === null
+    ? orderedMembers.slice(0, 3)
+    : orderedMembers.filter((member) => selection.includes(member));
+  const option = buildCumulativeExposurePerMemberOption(rows, orderedMembers, {
+    visibleMembers,
+    showRanges,
+    compact: phone,
+  });
+  const visibleSet = new Set(visibleMembers);
+  const tradeTypes = [...new Set(
+    rows.filter((row) => visibleSet.has(row.member)).map((row) => row.txn_type_label ?? "Unknown"),
+  )];
+
+  if (!rows.length || !members.length) {
+    return <Text size="sm" c="dimmed">No disclosed trades in this period.</Text>;
+  }
 
   return (
-    <div data-testid="cumulative-exposure-per-member">
-      <Alert color="orange" variant="light" mb="sm" data-testid="cumulative-guide" py={8}>
-        <Text size="xs">
-          <strong>{COPY.tickers.cumulativeGuideTitle}</strong> — {COPY.tickers.cumulativeGuideLines}
-        </Text>
-        <Text size="xs" c="dimmed" mt={4}>
-          {COPY.tickers.cumulativeGuideNote}
-        </Text>
-      </Alert>
+    <Stack gap="sm" data-testid="cumulative-exposure-per-member">
+      <Text size="sm" c="dimmed" data-testid="cumulative-guide">
+        {COPY.tickers.cumulativeGuideNote}
+      </Text>
+
+      <Flex direction={{ base: "column", sm: "row" }} gap="sm" align={{ sm: "end" }}>
+        <MultiSelect
+          label="Compare members"
+          placeholder={visibleMembers.length ? "Add member" : "Select members"}
+          data={orderedMembers}
+          value={visibleMembers}
+          onChange={setSelection}
+          searchable
+          hidePickedOptions
+          nothingFoundMessage="No matching members"
+          flex={1}
+        />
+        <Switch
+          label="Show disclosure ranges"
+          checked={showRanges}
+          onChange={(event) => setShowRanges(event.currentTarget.checked)}
+          mb={{ sm: 8 }}
+        />
+      </Flex>
       {truncated ? (
-        <Alert color="gray" variant="light" mb="sm" py={6}>
-          Showing top {members.length} members by trade count.
-        </Alert>
+        <Text size="xs" c="dimmed">
+          Choose from the {members.length} members with the most trades in this period.
+        </Text>
       ) : null}
 
-      {meta.types.length ? (
-        <Box
-          mb="xs"
-          px="xs"
-          py={6}
-          style={{
-            background: "#f8fafc",
-            border: "1px solid #e2e8f0",
-            borderRadius: 6,
-          }}
-          data-testid="cumulative-legend"
-        >
-          <Group gap="md" wrap="wrap" align="center">
-            <Text size="xs" fw={700} c="dark.6">
-              Trades
-            </Text>
-            <Group gap="sm" wrap="wrap">
-              {meta.types.map((type) => (
-                <Group gap={6} key={type} wrap="nowrap">
-                  <span
-                    aria-hidden
-                    style={{
-                      display: "inline-block",
-                      width: 9,
-                      height: 9,
-                      borderRadius: "50%",
-                      background: meta.typeColors[type] ?? "#64748b",
-                      border: "1.5px solid #fff",
-                      boxShadow: "0 0 0 1px rgba(15,23,42,0.08)",
-                    }}
-                  />
-                  <Text size="xs" fw={500} c="dark.5">
-                    {type}
-                  </Text>
-                </Group>
-              ))}
+      {option ? (
+        <Group gap="xs" aria-label="Member line colors">
+          {visibleMembers.map((member) => (
+            <Group gap={5} key={member} wrap="nowrap">
+              <span
+                aria-hidden
+                style={{
+                  width: 14,
+                  height: 3,
+                  borderRadius: 2,
+                  background: cumulativeMemberColor(orderedMembers.indexOf(member)),
+                }}
+              />
+              <Text size="xs" fw={600}>{member}</Text>
             </Group>
-            <Text size="xs" c="dimmed" ml="sm">
-              Click a member in the chart legend to hide or show their line.
-            </Text>
-          </Group>
-        </Box>
+          ))}
+        </Group>
       ) : null}
 
       <EChartsChart
         option={option}
-        height={CUMULATIVE_EXPOSURE_CHART_HEIGHT}
+        height={phone ? 300 : CUMULATIVE_EXPOSURE_CHART_HEIGHT}
         notMerge
         lazyUpdate
         testId="cumulative-exposure-chart"
@@ -127,6 +131,29 @@ export function CumulativeExposurePerMember({
           },
         }}
       />
-    </div>
+      {option ? (
+        <Group gap="sm" data-testid="cumulative-legend">
+          <Text size="xs" fw={600}>Trade markers</Text>
+          {tradeTypes.map((type) => (
+            <Group gap={5} key={type} wrap="nowrap">
+              <span
+                aria-hidden
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: TRADE_TYPE_COLOR[type] ?? "#64748b",
+                }}
+              />
+              <Text size="xs" c="dimmed">{type}</Text>
+            </Group>
+          ))}
+        </Group>
+      ) : (
+        <Text size="sm" c="dimmed" py="lg" ta="center">
+          Select a member to see their net disclosed trades.
+        </Text>
+      )}
+    </Stack>
   );
 }

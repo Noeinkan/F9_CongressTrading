@@ -661,7 +661,7 @@ export function Home() {
                         Cumulative exposure
                       </Title>
                       <CumulativeExposurePerMember
-                        ticker={tickerForChart}
+                        key={tickerForChart}
                         members={drilldown.data?.ticker_cumulative?.members ?? []}
                         rows={drilldown.data?.ticker_cumulative?.rows ?? []}
                         truncated={drilldown.data?.ticker_cumulative?.truncated}

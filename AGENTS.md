@@ -67,6 +67,7 @@ All CLI: **`python -m src.main <command>`** from repo root.
 
 | `export-review-csv` | Review queue CSV |
 | `export-behaviour-patterns` | Unusual trades, busy spells and shared-timing clusters vs each politician's 12-month history → `data/behaviour_*.csv` (PATTERNS_ROADMAP.md §3) |
+| `export-recent-trades` | Trades filed in the last 60 days → `data/db/recent_trades.json`, the file SearchForAlpha's digest reads (`recent_trades_export.py`) |
 
 | `re-resolve-tickers` | Re-resolve ticker/issuer on all SQLite transactions without re-parsing PDFs; uses disclosure text + cache/API (`--clear-asset-cache`) |
 
@@ -139,7 +140,7 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 | `member_states.py` | State + party for PTR-created members (PTRs carry no state): from `fd_filings` by `doc_id`, else the legislators map; runs at PTR ingest and as a backfill at the start of `ingest_house` |
 | `member_names.py` | House PTRs whose PDF header has no filer name: name from `fd_filings` by `doc_id` (never the document number); renames legacy doc-number members at the start of `ingest_house` |
 | `nightly_status.py` | Record of the last nightly run (`data/cache/nightly_status.json`), written by the `nightly-status` command, read by `GET /api/admin/nightly-status` |
-| `post_ingest.py` | After an ingest: CSV exports, behaviour patterns (`patterns_export.py`), Telegram alerts, digest. Last phase of the sidebar Refresh job (digest on any weekday, skipped if one went out in the last 12 h; `POST /api/admin/send-digest` resends on request); no step can fail the job |
+| `post_ingest.py` | After an ingest: CSV exports, behaviour patterns (`patterns_export.py`), the trades file for SearchForAlpha (`recent_trades_export.py`), Telegram alerts, digest. Last phase of the sidebar Refresh job (digest on any weekday, skipped if one went out in the last 12 h; `POST /api/admin/send-digest` resends on request); no step can fail the job |
 | `pytest_leftovers.py` | Deletes rows an old test run wrote into the real DB (paths under `pytest-of-*`); run by `ingest-all` only, never inside `ingest_house`, so tests can't delete their own rows |
 | `re_resolve_tickers.py` | Re-resolve ticker/issuer on existing SQLite transactions |
 

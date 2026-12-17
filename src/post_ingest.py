@@ -3,6 +3,7 @@
 The sidebar Refresh button (``src/api/jobs.py``) calls this once its ingest
 finishes, so a click ends the same way a night does: the CSVs match the
 database, the behaviour-vs-history files are rebuilt (``src/patterns_export.py``),
+so is the file SearchForAlpha reads (``src/recent_trades_export.py``),
 trades that arrived since the last message go out as alerts, and the
 7-day digest follows (unless one went out in the last
 ``REFRESH_DIGEST_COOLDOWN_HOURS``). ``scripts/nightly_ingest.sh`` runs the same steps as
@@ -45,6 +46,12 @@ def _patterns() -> str:
     from .patterns_export import export_behaviour_patterns
 
     return export_behaviour_patterns(DATA_DIR)
+
+
+def _recent_trades() -> str:
+    from .recent_trades_export import export_recent_trades
+
+    return export_recent_trades()
 
 
 def _alerts() -> str:
@@ -94,6 +101,7 @@ def run_post_ingest(
     steps: list[tuple[str, str, Callable[[], str]]] = [
         ("exports", "Writing CSV exports", _exports),
         ("patterns", "Comparing trades with each politician's history", _patterns),
+        ("recent_trades", "Writing the trades SearchForAlpha reads", _recent_trades),
         ("alerts", "Sending Telegram alerts", _alerts),
         (
             "digest",

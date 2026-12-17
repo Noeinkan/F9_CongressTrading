@@ -5,6 +5,21 @@ All notable changes to this project are recorded here. The format follows
 version numbers: each section is dated by its last change. Entries before
 2026-11 were rebuilt from the git history on 2026-12-08 and are summarised.
 
+## 2026-12-14
+
+### Added
+- **One file of finished trades for SearchForAlpha.** `export-recent-trades` writes the trades
+  filed in the last 60 days to `data/db/recent_trades.json`, with the same corrections as the
+  dashboard. SearchForAlpha's digest used to read the database with its own copy of the rules,
+  so a bank's structured note could still show there as the bank's shares. The nightly job and
+  the Refresh button both write it.
+
+### Fixed
+- **Share prices are refreshed every night.** Nothing scheduled it, so on the server they had
+  stopped at 3 August 2026 and newer trades had no return. `warm-yahoo-price-cache` now runs at
+  the end of the night and fails, with a note on the "Auto-update" line, when fewer than half
+  of the tickers have a price from the last 7 days.
+
 ## 2026-12-13
 
 ### Added
