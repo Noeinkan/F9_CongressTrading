@@ -38,6 +38,7 @@ export function hrefFromChartClick(
     name?: string;
     value?: unknown;
     seriesName?: string;
+    seriesType?: string;
   },
   kind: EntityLinkKind,
 ): string | null {
@@ -45,8 +46,10 @@ export function hrefFromChartClick(
   if (params.componentType === "yAxis" || params.componentType === "xAxis") {
     label = String(params.value ?? params.name ?? "").trim();
   } else if (params.componentType === "series") {
-    // Category scatter timelines: value is [date, category, amount].
-    if (Array.isArray(params.value) && typeof params.value[1] === "string") {
+    if (params.seriesType === "bar") {
+      label = String(params.name ?? "").trim();
+    } else if (Array.isArray(params.value) && typeof params.value[1] === "string") {
+      // Category scatter timelines: value is [date, category, amount].
       label = params.value[1].trim();
     } else if (
       kind === "member" &&

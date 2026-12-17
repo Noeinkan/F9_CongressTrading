@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
+from threading import Barrier, Lock
 
 import pytest
 
@@ -71,6 +73,32 @@ def test_feed_holds_recent_trades_with_the_dashboards_repairs(tmp_path):
     assert apple["disclosure_url"].endswith("/2026/1.pdf")
     assert trades["h2"]["side"] == "sell" and trades["h2"]["amount_high"] != 5
     assert trades["h3"]["ticker"] == ""
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_overlapping_exports_each_publish_a_complete_feed(tmp_path, monkeypatch):
+    _seed([("2026-12-10", "2026-11-20", "AAPL", "Apple Inc", "P", 1001, 15000, "", "h1")])
+    target = tmp_path / "recent_trades.json"
+    frame, source = recent_trades_export.repository._load_transactions_uncached()
+    monkeypatch.setattr(
+        recent_trades_export.repository, "_load_transactions_uncached", lambda: (frame, source)
+    )
+    ready = Barrier(2, timeout=10)
+    publish_lock = Lock()
+    replace = os.replace
+
+    def replace_when_both_exports_are_ready(tmp, destination):
+        ready.wait()
+        with publish_lock:
+            replace(tmp, destination)
+            feed = json.loads(target.read_text(encoding="utf-8"))
+            assert [trade["source_hash"] for trade in feed["trades"]] == ["h1"]
+
+    monkeypatch.setattr(recent_trades_export.os, "replace", replace_when_both_exports_are_ready)
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        exports = [workers.submit(export_recent_trades, target, today=TODAY) for _ in range(2)]
+        for export in exports:
+            assert export.result().startswith("1 trades filed")
     assert not list(tmp_path.glob("*.tmp"))
 
 

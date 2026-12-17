@@ -21,12 +21,7 @@ export function RankBars({ rows, color, testId, linkKind }: RankBarsProps) {
     ? {
         click: (params: unknown) => {
           const href = hrefFromChartClick(
-            params as {
-              componentType?: string;
-              name?: string;
-              value?: unknown;
-              seriesName?: string;
-            },
+            params as Parameters<typeof hrefFromChartClick>[0],
             linkKind,
           );
           if (href) navigate(href);

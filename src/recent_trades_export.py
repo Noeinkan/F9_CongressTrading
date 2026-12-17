@@ -19,6 +19,7 @@ import json
 import os
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import pandas as pd
 
@@ -94,8 +95,20 @@ def export_recent_trades(path: Path | None = None, *, today: date | None = None)
         "trades": [_record(row) for row in recent.to_dict("records")],
     }
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(".tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.chmod(tmp, 0o644)  # the nightly job's umask would make it unreadable to the lab
-    os.replace(tmp, target)  # a reader never sees half a file
+    temp_file = NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        dir=target.parent,
+        prefix=f".{target.name}.",
+        suffix=".tmp",
+        delete=False,
+    )
+    tmp = Path(temp_file.name)
+    try:
+        with temp_file:
+            json.dump(payload, temp_file, ensure_ascii=False, indent=1)
+        os.chmod(tmp, 0o644)  # the nightly job's umask would make it unreadable to the lab
+        os.replace(tmp, target)  # a reader never sees half a file
+    finally:
+        tmp.unlink(missing_ok=True)
     return f"{len(recent)} trades filed since {since.isoformat()} ({source}) -> {target.name}"
