@@ -72,7 +72,7 @@ the dashboard describe a trade identically.
 | `__main__.py` | `python -m src.api` runner (uvicorn; `API_SERVER_PORT` default 9001) |
 | `app.py` | `create_app()`, middleware (CORS, session), router registration, `/api/login` |
 | `settings.py` | Session cookie + CORS settings (secret, name, https-only, max-age, origins) |
-| `security.py` | `verify_credentials`, `login_session`, `logout_session`, `current_user`, `require_auth` |
+| `security.py` | `verify_credentials`, `login_session`, `logout_session`, `current_user`, `require_auth`, `service_caller` (bot token, `GET /api/tickers/*` only) |
 | `owner_login.py` | Production owner login: `SITE_LOGIN_EMAIL` + `SITE_LOGIN_PASSWORD_HASH` (same hash as SearchForAlpha and 13F), replaces `APP_USERNAME`/`APP_PASSWORD` when set; refuses to start without a 32+ char `APP_SESSION_SECRET`; 5 failures lock an IP for 15 min |
 | `jobs.py` | Background Refresh job state |
 | `query.py` | `PeriodParams`, `period_params` dep, `Slice`, `get_slice` dep (request-scoped data slice) |
@@ -89,6 +89,7 @@ the dashboard describe a trade identically.
 | `_behaviour_backtest.py` | Post-disclosure price moves, flagged vs ordinary |
 | `_behaviour_analytics.py` | Facade + memo shared by page, nightly export and backtest |
 | `_signed_amounts.py` | Column-wise signed notional / floor / ceiling (fast path of the per-row rules) |
+| `_share_class.py` | `ticker_key`, `ticker_mask`: `BRK.B` and `BRK-B` are the same ticker |
 | `_tickers_analytics.py` | Ticker leaderboard, profile, price overlay |
 | `_executive_analytics.py` | Executive (OGE) summary, monthly timeline, by-owner breakdown |
 | `_senate_analytics.py` | Senate slice, filing timeliness (45-day deadline), filings list, coverage |

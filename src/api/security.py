@@ -6,9 +6,45 @@ import hmac
 from fastapi import Request
 from fastapi.exceptions import HTTPException
 
-from ..config import app_auth_required, app_password, app_username
+from ..config import app_auth_required, app_password, app_username, service_token
 
 _SESSION_USER_KEY = "user"
+
+# The service token opens these reads and nothing else (NOI-115 G7).
+SERVICE_PATH_PREFIX = "/api/tickers/"
+SERVICE_METHODS = frozenset({"GET", "HEAD"})
+SERVICE_MIN_LENGTH = 32
+SERVICE_USER = "service"
+
+
+def validate_service_token() -> None:
+    """Refuse to start with a token short enough to guess."""
+    configured = service_token()
+    if configured and len(configured) < SERVICE_MIN_LENGTH:
+        raise ValueError(
+            f"APP_SERVICE_TOKEN must be at least {SERVICE_MIN_LENGTH} characters"
+        )
+
+
+def service_caller(request: Request) -> str | None:
+    """``SERVICE_USER`` for a valid bearer token on an allowed read, else None.
+
+    A valid token on any other path or method is ignored, not upgraded: the
+    request then needs a session like any other.
+    """
+    expected = service_token()
+    if not expected:
+        return None
+    scheme, _, presented = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not presented.strip():
+        return None
+    if not hmac.compare_digest(presented.strip().encode("utf-8"), expected.encode("utf-8")):
+        return None
+    if request.method.upper() not in SERVICE_METHODS:
+        return None
+    if not request.url.path.startswith(SERVICE_PATH_PREFIX):
+        return None
+    return SERVICE_USER
 
 
 def verify_credentials(username: str, password: str) -> bool:
@@ -56,13 +92,20 @@ def current_user(request: Request) -> str | None:
 
 
 def require_auth(request: Request) -> str:
-    """FastAPI dependency: 401 unless authenticated (or auth disabled)."""
-    user = current_user(request)
+    """FastAPI dependency: 401 unless authenticated (or auth disabled).
+
+    A session comes first; the service token only counts where
+    :func:`service_caller` allows it.
+    """
+    user = current_user(request) or service_caller(request)
     if user is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
     return user
 
 
 def require_admin(request: Request) -> str:
-    """Admin namespace: same gate as require_auth (login when APP_PASSWORD is set)."""
-    return require_auth(request)
+    """Admin namespace: a signed-in session only, never the service token."""
+    user = current_user(request)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return user

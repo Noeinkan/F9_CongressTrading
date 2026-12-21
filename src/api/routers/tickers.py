@@ -28,11 +28,17 @@ from .._tickers_analytics import (
     ticker_member_timeline_payload,
     ticker_profile,
 )
+from ...nightly_status import read_status
 from ..query import Slice, get_chamber_slice, get_slice
 from ..security import require_auth
 from ..serialize import iso_date, records
 
 router = APIRouter(prefix="/api/tickers", tags=["tickers"])
+
+
+def _data_updated_at() -> str | None:
+    """When the last nightly ingest reached its end (ISO time), or None if never recorded."""
+    return read_status().get("last_update_at") or None
 
 
 _LEADERBOARD_COLUMNS = [
@@ -249,11 +255,19 @@ def ticker_detail(
     issuer info (when available) so the React shell can render a useful
     empty state, the same way the Streamlit page does for an unknown
     symbol.
+
+    ``status`` says which case it is, so a caller never infers it from which
+    keys are present (NOI-115 G5): ``ok`` (trades found), ``no_data`` (the
+    dataset is loaded but has no trades for this ticker in the period) or
+    ``not_loaded`` (no dataset at all). ``ready`` stays for the React shell.
+    ``data_updated_at`` is when the last nightly ingest finished (G4); ``BRK.B``
+    and ``BRK-B`` find the same trades (G6).
     """
     t = str(ticker).strip().upper()
     if not t:
         raise HTTPException(status_code=422, detail="ticker is required.")
 
+    data_updated_at = _data_updated_at()
     issuer_info = load_issuer_info_live(t)
     profile = ticker_profile(s.filtered, t)
     kpis = profile["kpis"]
@@ -267,6 +281,7 @@ def ticker_detail(
     if not s.ready:
         return {
             "ready": False,
+            "status": "not_loaded",
             "ticker": t,
             "issuer": issuer_info,
             "kpis": kpis,
@@ -274,6 +289,7 @@ def ticker_detail(
             "members": [],
             "transactions": [],
             "source": s.transaction_source,
+            "data_updated_at": data_updated_at,
         }
 
     members_df: pd.DataFrame = profile["members"]
@@ -302,6 +318,7 @@ def ticker_detail(
 
     return {
         "ready": profile["ready"],
+        "status": "ok" if profile["ready"] else "no_data",
         "ticker": t,
         "issuer": issuer_info,
         "kpis": {
@@ -316,6 +333,7 @@ def ticker_detail(
         "transactions_total": tx_total,
         "transactions_limit": tx_limit,
         "source": s.transaction_source,
+        "data_updated_at": data_updated_at,
     }
 
 

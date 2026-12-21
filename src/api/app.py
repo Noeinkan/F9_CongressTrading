@@ -19,7 +19,13 @@ from ..demo.readonly import DemoReadOnlyMiddleware
 from . import owner_login, settings
 from .repository import polygon_daily_bar_cache_size
 from .routers import admin, executive, home, members, patterns, raw, review, scans, senate, tickers
-from .security import current_user, login_session, logout_session, require_auth
+from .security import (
+    current_user,
+    login_session,
+    logout_session,
+    require_auth,
+    validate_service_token,
+)
 
 
 class LoginRequest(BaseModel):
@@ -31,6 +37,7 @@ def create_app() -> FastAPI:
     # Fail at startup, not at the first sign-in: a half-configured owner login
     # would otherwise sign cookies with the public dev secret.
     owner_login.validate_config()
+    validate_service_token()
     if owner_login.enabled() and demo_mode():
         raise owner_login.LoginConfigError("SITE_LOGIN_PASSWORD_HASH and DEMO_MODE cannot both be on")
 

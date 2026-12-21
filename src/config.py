@@ -164,6 +164,15 @@ def app_auth_required() -> bool:
     """True when a login is configured: the owner's hashed one, or legacy APP_PASSWORD."""
     return bool(site_login_password_hash() or app_password().strip())
 
+
+def service_token() -> str:
+    """Read-only machine token for ``GET /api/tickers/*`` (NOI-115 G7). Empty = off.
+
+    Sent as ``Authorization: Bearer <token>`` by the Noein Agents bot, which has
+    no browser session. See ``src/api/security.py`` for what it can reach.
+    """
+    return (os.getenv("APP_SERVICE_TOKEN") or "").strip()
+
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "

@@ -5,6 +5,22 @@ All notable changes to this project are recorded here. The format follows
 version numbers: each section is dated by its last change. Entries before
 2026-11 were rebuilt from the git history on 2026-12-08 and are summarised.
 
+## 2026-12-20
+
+### Added
+- **Read-only access for the Noein Agents bot** (NOI-115, finance data contract v1). With
+  `APP_SERVICE_TOKEN` set, `GET /api/tickers/*` also accepts `Authorization: Bearer <token>`.
+  The token opens nothing else: other pages, the admin routes and every write still need a
+  signed-in session. Unset, nothing changes.
+- **`GET /api/tickers/{ticker}` says what it found.** A new `status` is `ok`, `no_data` (no
+  trades for this ticker in the period) or `not_loaded` (no dataset), so the two empty cases no
+  longer look alike. `data_updated_at` is when the last nightly update finished, or `null`.
+
+### Fixed
+- **`BRK.B` and `BRK-B` find the same trades.** Tickers read from the filing text keep the dot,
+  and tickers found through the SEC company list keep the dash, so a ticker page could miss
+  part of a share class's trades. Every per-ticker lookup now treats the two as one.
+
 ## 2026-12-14
 
 ### Added

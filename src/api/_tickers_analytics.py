@@ -35,6 +35,7 @@ from ._patterns_analytics import (
     add_trade_categories,
     ticker_member_breakdown,
 )
+from ._share_class import ticker_key, ticker_mask
 from ._signed_amounts import signed_trade_bounds_series, signed_trade_notional_series
 from .repository import (
     _data_cache_key,
@@ -207,13 +208,13 @@ def load_issuer_info_live(ticker: str) -> dict[str, str]:
                 """
                 SELECT issuer_name, sector, industry, asset_type
                 FROM issuers
-                WHERE UPPER(ticker) = ?
+                WHERE REPLACE(UPPER(TRIM(ticker)), '-', '.') = ?
                 ORDER BY
                     CASE WHEN sector <> '' THEN 0 ELSE 1 END,
                     CASE WHEN industry <> '' THEN 0 ELSE 1 END
                 LIMIT 1
                 """,
-                (t,),
+                (ticker_key(t),),
             ).fetchone()
         if row:
             info.update({
@@ -227,11 +228,11 @@ def load_issuer_info_live(ticker: str) -> dict[str, str]:
                 """
                 SELECT issuer_name, sector, industry, asset_type, resolution_status, match_source
                 FROM asset_resolution_cache
-                WHERE UPPER(ticker) = ?
+                WHERE REPLACE(UPPER(TRIM(ticker)), '-', '.') = ?
                 ORDER BY confidence_score DESC
                 LIMIT 1
                 """,
-                (t,),
+                (ticker_key(t),),
             ).fetchone()
             if cache_row:
                 if not info["issuer_name"] and cache_row["issuer_name"]:
@@ -707,7 +708,7 @@ def ticker_profile(frame: pd.DataFrame, ticker: str) -> dict[str, Any]:
             "transactions": [],
             "ready": False,
         }
-    sub = frame.loc[frame["ticker"].astype(str).str.upper() == t].copy()
+    sub = frame.loc[ticker_mask(frame, t)].copy()
     if sub.empty:
         return {
             "ticker": t,
@@ -839,7 +840,7 @@ def polygon_price_overlay(
     if not t:
         return {"ticker": "", "bars": [], "trades": [], "ready": False}
     bars = load_bars_live(t)
-    sub = frame.loc[frame["ticker"].astype(str).str.upper() == t].dropna(
+    sub = frame.loc[ticker_mask(frame, t)].dropna(
         subset=["transaction_date"]
     ).copy() if not frame.empty else pd.DataFrame()
     if bars.empty and sub.empty:
@@ -900,7 +901,7 @@ def ticker_member_timeline_payload(frame: pd.DataFrame, ticker: str) -> dict[str
     if not t:
         return {"ticker": "", "members": [], "rows": []}
 
-    sub = frame.loc[frame["ticker"].astype(str).str.upper() == t].copy()
+    sub = frame.loc[ticker_mask(frame, t)].copy()
     sub = sub.dropna(subset=["transaction_date"])
     if sub.empty:
         return {"ticker": t, "members": [], "rows": []}
@@ -955,7 +956,7 @@ def ticker_cumulative_exposure_payload(
     if not t:
         return {"ticker": "", "members": [], "truncated": False, "rows": []}
 
-    sub = frame.loc[frame["ticker"].astype(str).str.upper() == t].copy()
+    sub = frame.loc[ticker_mask(frame, t)].copy()
     sub = sub.dropna(subset=["transaction_date"])
     if sub.empty:
         return {"ticker": t, "members": [], "truncated": False, "rows": []}

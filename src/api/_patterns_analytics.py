@@ -8,6 +8,7 @@ import pandas as pd
 
 from ..utils import is_non_equity_asset, normalize_key
 from ._constants import COMMITTEES_JSON_PATH
+from ._share_class import ticker_mask
 from .repository import (
     is_buy_transaction_type,
     is_exchange_transaction_type,
@@ -319,8 +320,7 @@ def member_transactions(frame: pd.DataFrame, member: str) -> pd.DataFrame:
 
 
 def ticker_member_breakdown(frame: pd.DataFrame, ticker: str) -> pd.DataFrame:
-    t = str(ticker).strip().upper()
-    sub = frame.loc[frame["ticker"].astype(str).str.upper() == t].copy()
+    sub = frame.loc[ticker_mask(frame, ticker)].copy()
     if sub.empty:
         return pd.DataFrame()
     sub = add_trade_categories(sub)
