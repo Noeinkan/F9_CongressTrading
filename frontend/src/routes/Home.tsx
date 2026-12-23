@@ -21,6 +21,7 @@ import { netTradeCsvUrl, useHomeSummary } from "@/api/home";
 import { useTickerDrilldown } from "@/api/tickerDrilldown";
 import { useTickerPriceOverlay } from "@/api/tickers";
 import type { CongressChamber, HomeTransactionRow } from "@/api/types";
+import { CardTable } from "@/components/CardTable";
 import { ChartCard } from "@/components/ChartCard";
 import { CongressFilings } from "@/components/CongressFilings";
 import { CumulativeExposurePerMember } from "@/components/CumulativeExposurePerMember";
@@ -100,7 +101,7 @@ function SortableTh({ label, sortKey, active, onSort }: SortableThProps) {
   return (
     <Table.Th
       scope="col"
-      aria-sort={isActive ? (active.dir === "asc" ? "ascending" : "descending") : undefined}
+      aria-sort={isActive ? (active.dir === "asc" ? "ascending" : "descending") : "none"}
     >
       <button
         type="button"
@@ -294,119 +295,118 @@ export function Home() {
                 </Group>
               }
             >
-              <Text size="xs" c="dimmed" className="home-scroll-hint">
-                Scroll across for trade dates, filing dates, and amounts.
-              </Text>
-              <div className="home-trade-scroll" tabIndex={0} role="region" aria-label="Recent transactions">
-                <Table stickyHeader striped highlightOnHover className="home-trade-table" data-testid="home-latest-table">
-                  <Table.Thead>
-                    <Table.Tr>
-                      <SortableTh
-                        label="Member"
-                        sortKey="member"
-                        active={latestSort}
-                        onSort={setLatestSort}
-                      />
-                      <SortableTh
-                        label="Ticker"
-                        sortKey="ticker"
-                        active={latestSort}
-                        onSort={setLatestSort}
-                      />
-                      <SortableTh
-                        label="Type"
-                        sortKey="transaction_type_label"
-                        active={latestSort}
-                        onSort={setLatestSort}
-                      />
-                      <SortableTh
-                        label="Traded"
-                        sortKey="transaction_date"
-                        active={latestSort}
-                        onSort={setLatestSort}
-                      />
-                      <SortableTh
-                        label="Filed"
-                        sortKey="filing_date"
-                        active={latestSort}
-                        onSort={setLatestSort}
-                      />
-                      <SortableTh
-                        label="Disclosed range"
-                        sortKey="amount_range_raw"
-                        active={latestSort}
-                        onSort={setLatestSort}
-                      />
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {visibleLatestRows.map((row, i) => {
-                      const direction = classifyTransaction(row.transaction_type_label);
-                      const color = directionColor(direction);
-                      const emphasis = rangeOpacity(row.amount_range_raw);
-                      return (
-                        <Table.Tr
-                          key={`${row.member}-${row.transaction_date}-${i}`}
-                          data-testid="home-latest-row"
-                        >
-                          <Table.Td>
-                            <MemberLink name={row.member} />
-                            {chamber === "both" && row.chamber ? (
-                              <Text size="xs" c="dimmed">{row.chamber}</Text>
-                            ) : null}
-                          </Table.Td>
-                          <Table.Td>
-                            {row.ticker ? (
-                              <TickerLink
-                                ticker={row.ticker}
-                                fw={500}
-                                data-testid="home-latest-ticker"
-                              />
-                            ) : (
-                              <Text size="sm" fw={500}>
-                                —
+              <CardTable phoneSpans={[12, 8, 4, 4, 4, 4]}>
+                <div className="home-trade-scroll" tabIndex={0} role="region" aria-label="Recent transactions">
+                  <Table stickyHeader striped highlightOnHover className="home-trade-table" data-testid="home-latest-table">
+                    <Table.Thead>
+                      <Table.Tr>
+                        <SortableTh
+                          label="Member"
+                          sortKey="member"
+                          active={latestSort}
+                          onSort={setLatestSort}
+                        />
+                        <SortableTh
+                          label="Ticker"
+                          sortKey="ticker"
+                          active={latestSort}
+                          onSort={setLatestSort}
+                        />
+                        <SortableTh
+                          label="Type"
+                          sortKey="transaction_type_label"
+                          active={latestSort}
+                          onSort={setLatestSort}
+                        />
+                        <SortableTh
+                          label="Traded"
+                          sortKey="transaction_date"
+                          active={latestSort}
+                          onSort={setLatestSort}
+                        />
+                        <SortableTh
+                          label="Filed"
+                          sortKey="filing_date"
+                          active={latestSort}
+                          onSort={setLatestSort}
+                        />
+                        <SortableTh
+                          label="Disclosed range"
+                          sortKey="amount_range_raw"
+                          active={latestSort}
+                          onSort={setLatestSort}
+                        />
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {visibleLatestRows.map((row, i) => {
+                        const direction = classifyTransaction(row.transaction_type_label);
+                        const color = directionColor(direction);
+                        const emphasis = rangeOpacity(row.amount_range_raw);
+                        return (
+                          <Table.Tr
+                            key={`${row.member}-${row.transaction_date}-${i}`}
+                            data-testid="home-latest-row"
+                          >
+                            <Table.Td>
+                              <MemberLink name={row.member} />
+                              {chamber === "both" && row.chamber ? (
+                                <Text size="xs" c="dimmed">{row.chamber}</Text>
+                              ) : null}
+                            </Table.Td>
+                            <Table.Td>
+                              {row.ticker ? (
+                                <TickerLink
+                                  ticker={row.ticker}
+                                  fw={500}
+                                  data-testid="home-latest-ticker"
+                                />
+                              ) : (
+                                <Text size="sm" fw={500}>
+                                  —
+                                </Text>
+                              )}
+                              {row.issuer_name ? (
+                                <Text size="xs" c="dimmed" lineClamp={1}>
+                                  {row.issuer_name}
+                                </Text>
+                              ) : null}
+                            </Table.Td>
+                            <Table.Td>
+                              <Badge
+                                variant="light"
+                                color={color}
+                                className="home-direction"
+                                style={{ "--home-trade-emphasis": `${Math.round(emphasis * 18)}%` } as CSSProperties}
+                                data-testid="home-latest-type"
+                                data-direction={direction}
+                              >
+                                {row.transaction_type_label || "—"}
+                              </Badge>
+                              <ScannedMark readFrom={row.read_from} />
+                            </Table.Td>
+                            <Table.Td>{formatDate(row.transaction_date)}</Table.Td>
+                            <Table.Td>{formatDate(row.filing_date)}</Table.Td>
+                            <Table.Td>
+                              <Text
+                                size="sm"
+                                className="home-trade-amount"
+                                data-testid="home-latest-range"
+                                data-direction={direction}
+                              >
+                                {row.amount_range_raw || "—"}
                               </Text>
-                            )}
-                            {row.issuer_name ? (
-                              <Text size="xs" c="dimmed" lineClamp={1}>
-                                {row.issuer_name}
-                              </Text>
-                            ) : null}
-                          </Table.Td>
-                          <Table.Td>
-                            <Badge
-                              variant="light"
-                              color={color}
-                              className="home-direction"
-                              style={{ "--home-trade-emphasis": `${Math.round(emphasis * 18)}%` } as CSSProperties}
-                              data-testid="home-latest-type"
-                              data-direction={direction}
-                            >
-                              {row.transaction_type_label || "—"}
-                            </Badge>
-                            <ScannedMark readFrom={row.read_from} />
-                          </Table.Td>
-                          <Table.Td>{formatDate(row.transaction_date)}</Table.Td>
-                          <Table.Td>{formatDate(row.filing_date)}</Table.Td>
-                          <Table.Td>
-                            <Text
-                              size="sm"
-                              className="home-trade-amount"
-                              data-testid="home-latest-range"
-                              data-direction={direction}
-                            >
-                              {row.amount_range_raw || "—"}
-                            </Text>
-                          </Table.Td>
-                        </Table.Tr>
-                      );
-                    })}
-                    {visibleLatestRows.length === 0 ? (
-                      <Table.Tr><Table.Td colSpan={6}>No recent trades in this period.</Table.Td></Table.Tr>
-                    ) : null}
-                  </Table.Tbody>
-                </Table>
-              </div>
+                            </Table.Td>
+                          </Table.Tr>
+                        );
+                      })}
+                      {visibleLatestRows.length === 0 ? (
+                        <Table.Tr><Table.Td colSpan={6}>No recent trades in this period.</Table.Td></Table.Tr>
+                      ) : null}
+                    </Table.Tbody>
+                  </Table>
+                </div>
+              </CardTable>
             </ChartCard>
 
             <Stack component="aside" gap="md" aria-label="Research shortcuts">

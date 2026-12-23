@@ -160,6 +160,7 @@ the dashboard describe a trade identically.
 |------|---------------|
 | `EChartsChart.tsx` | Shared SVG ECharts shell (`option`, `height`, `testId`, `onEvents`) — use for all charts |
 | `ChartCard.tsx` | Titled card wrapper (optional collapse / caption) |
+| `CardTable.tsx` | Wrapper for every wide table: scrolls on desktop, one labelled card per row on a phone (`phoneSpans` = column widths in twelfths) |
 | `PageState.tsx` | Loading / error / empty / ready gate for pages |
 | `SectionIntro.tsx` | Page kicker + title + copy |
 | `KpiTile.tsx` | KPI tile (optional detail, sparkline, delta) |

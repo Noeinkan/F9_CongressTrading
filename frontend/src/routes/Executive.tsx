@@ -32,6 +32,7 @@ import type {
   ExecutiveFiler,
   ExecutiveTransactionRow,
 } from "@/api/types";
+import { CardTable } from "@/components/CardTable";
 import { ChartCard } from "@/components/ChartCard";
 import { MonthlyActivityChart } from "@/components/MonthlyActivityChart";
 import { PageState } from "@/components/PageState";
@@ -427,13 +428,13 @@ export function Executive() {
                   No filings available yet.
                 </Text>
               ) : (
-                <Table.ScrollContainer minWidth={600}>
+                <CardTable minWidth={600} phoneSpans={[4, 3, 2, 3, 12]}>
                   <Table striped highlightOnHover data-testid="executive-filings-table">
                     <Table.Thead>
                       <Table.Tr>
                         <Table.Th>Filed</Table.Th>
                         <Table.Th>Type</Table.Th>
-                        <Table.Th>Transactions</Table.Th>
+                        <Table.Th data-phone-label="Trades">Transactions</Table.Th>
                         <Table.Th>Source</Table.Th>
                         <Table.Th aria-label="row actions" />
                       </Table.Tr>
@@ -480,7 +481,7 @@ export function Executive() {
                       })}
                     </Table.Tbody>
                   </Table>
-                </Table.ScrollContainer>
+                </CardTable>
               )}
             </ChartCard>
 
@@ -563,7 +564,7 @@ export function Executive() {
             </Group>
 
             <ChartCard collapsible title="Periodic transactions" testId="executive-tx-card">
-              <Table.ScrollContainer minWidth={1000}>
+              <CardTable minWidth={1000} phoneSpans={[4, 8, 4, 3, 5, 4, 4, 4]}>
                 <Table striped highlightOnHover data-testid="executive-tx-table">
                   <Table.Thead>
                     {table.getHeaderGroups().map((hg) => (
@@ -583,7 +584,6 @@ export function Executive() {
                           {row.getVisibleCells().map((cell) => (
                             <Table.Td
                               key={cell.id}
-                              className={cell.column.id === "asset_name_raw" ? "f9-cell-text" : undefined}
                             >
                               {flexRender(cell.column.columnDef.cell, cell.getContext())}
                             </Table.Td>
@@ -605,7 +605,7 @@ export function Executive() {
                     )}
                   </Table.Tbody>
                 </Table>
-              </Table.ScrollContainer>
+              </CardTable>
               <Text size="sm" c="dimmed" mt="sm" data-testid="executive-tx-total">
                 {formatCount(totalTransactions)} transactions
                 {filingDocId ? " in selected filing" : ""}
@@ -623,7 +623,7 @@ export function Executive() {
                 }
                 testId="executive-holdings-card"
               >
-                <Table.ScrollContainer minWidth={700}>
+                <CardTable minWidth={700} phoneSpans={[12, 4, 8, 8, 4]}>
                   <Table striped highlightOnHover data-testid="executive-holdings-table">
                     <Table.Thead>
                       <Table.Tr>
@@ -637,7 +637,7 @@ export function Executive() {
                     <Table.Tbody>
                       {filteredHoldings.map((h, i) => (
                         <Table.Tr key={`${h.doc_id ?? ""}-${h.asset_name}-${i}`} data-testid="executive-holdings-row">
-                          <Table.Td className="f9-cell-text">{h.asset_name || "—"}</Table.Td>
+                          <Table.Td>{h.asset_name || "—"}</Table.Td>
                           <Table.Td>{h.owner_type || "—"}</Table.Td>
                           <Table.Td>{h.asset_type || "—"}</Table.Td>
                           <Table.Td>{h.value_range || "—"}</Table.Td>
@@ -646,7 +646,7 @@ export function Executive() {
                       ))}
                     </Table.Tbody>
                   </Table>
-                </Table.ScrollContainer>
+                </CardTable>
                 <Text size="sm" c="dimmed" mt="sm">
                   {filteredHoldings.length} holding{filteredHoldings.length === 1 ? "" : "s"}
                   {filingDocId ? " in selected filing" : ""}

@@ -2,6 +2,7 @@ import { Anchor, Group, Table, Text } from "@mantine/core";
 
 import type { CongressChamber, CongressFilingActivity } from "@/api/types";
 import { formatCount, formatDate } from "@/utils/format";
+import { CardTable } from "./CardTable";
 import { ChartCard } from "./ChartCard";
 import { MemberLink } from "./MemberLink";
 
@@ -49,6 +50,7 @@ export function CongressFilings({
           </Text>
         ) : null}
         {reports.length === 0 ? <Text size="sm" mt="sm">No reports in this period.</Text> : (
+          <CardTable phoneSpans={[4, 8, 3, 3, 6, 8, 4]}>
           <div className="home-trade-scroll home-filings-scroll" tabIndex={0} role="region" aria-label="Recent filings">
             <Table stickyHeader striped highlightOnHover miw={740}>
               <Table.Thead>
@@ -96,6 +98,7 @@ export function CongressFilings({
               </Table.Tbody>
             </Table>
           </div>
+          </CardTable>
         )}
       </ChartCard>
 
@@ -112,13 +115,13 @@ export function CongressFilings({
               : "No trades with dates available to measure filing delays."}
           </Text>
         ) : (
-          <Table.ScrollContainer minWidth={440}>
+          <CardTable minWidth={440} phoneSpans={[5, 3, 4]}>
             <Table striped>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Member</Table.Th>
                   <Table.Th>Late trades</Table.Th>
-                  <Table.Th>Longest delay past deadline</Table.Th>
+                  <Table.Th data-phone-label="Longest delay">Longest delay past deadline</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -131,7 +134,7 @@ export function CongressFilings({
                 ))}
               </Table.Tbody>
             </Table>
-          </Table.ScrollContainer>
+          </CardTable>
         )}
       </ChartCard>
     </>

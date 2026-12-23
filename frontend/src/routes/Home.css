@@ -102,10 +102,6 @@
   background: var(--mantine-color-gray-1);
 }
 
-.home-dashboard .home-scroll-hint {
-  display: none;
-}
-
 .home-trade-table {
   min-width: 720px;
   table-layout: fixed;
@@ -171,7 +167,7 @@
 }
 
 .home-sort:hover,
-.home-trade-table [aria-sort] .home-sort span {
+.home-trade-table [aria-sort]:not([aria-sort="none"]) .home-sort span {
   color: var(--home-accent);
 }
 
@@ -263,24 +259,12 @@
     gap: 3px;
   }
 
+  /* The rows are cards here (CardTable.css), so the inner scroll box goes:
+     "Show all" already keeps the list short. */
   .home-trade-scroll {
-    max-height: 300px;
-  }
-
-  .home-trade-table {
-    min-width: 560px;
-  }
-
-  .home-trade-table th:nth-child(2) {
-    width: 24%;
-  }
-
-  .home-trade-table th:nth-child(4) {
-    width: 17%;
-  }
-
-  .home-dashboard .home-scroll-hint {
-    display: block;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
   }
 
   .home-kpis > :last-child:nth-child(5) {

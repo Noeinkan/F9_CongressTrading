@@ -2,6 +2,7 @@ import { Table, Text } from "@mantine/core";
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import type { MembersLeaderboardRow } from "@/api/types";
+import { CardTable } from "@/components/CardTable";
 import { MemberLink } from "@/components/MemberLink";
 import { formatDisclosedRange } from "@/utils/format";
 
@@ -92,7 +93,7 @@ export function MembersLeaderboardTable({
   }
 
   return (
-    <Table.ScrollContainer minWidth={800}>
+    <CardTable minWidth={800} phoneSpans={[12, 3, 3, 6, 3, 4, 5]}>
       <Table striped highlightOnHover data-testid={testId}>
         <Table.Thead>
           <Table.Tr>
@@ -136,6 +137,6 @@ export function MembersLeaderboardTable({
           ))}
         </Table.Tbody>
       </Table>
-    </Table.ScrollContainer>
+    </CardTable>
   );
 }

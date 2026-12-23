@@ -10,6 +10,7 @@ import type { PatternsCoordinatedRow } from "@/api/types";
 import { BehaviourPatterns } from "@/components/BehaviourPatterns";
 import { CallPutAreaChart } from "@/components/CallPutAreaChart";
 import { CallPutRatioChart } from "@/components/CallPutRatioChart";
+import { CardTable } from "@/components/CardTable";
 import { ChartCard } from "@/components/ChartCard";
 import { useFilters } from "@/components/FilterContext";
 import { MemberLink } from "@/components/MemberLink";
@@ -131,7 +132,7 @@ export function Patterns() {
               {formatNumber(data.committee.coverage.member_coverage_pct, 1)}% member coverage ·{" "}
               {formatNumber(data.committee.coverage.sector_coverage_pct, 1)}% sector coverage
             </Text>
-            <Table.ScrollContainer minWidth={900}>
+            <CardTable minWidth={900} phoneSpans={[12, 4, 4, 4, 4, 8, 7, 5]}>
               <Table striped data-testid="patterns-committee-table">
                 <Table.Thead>
                   <Table.Tr>
@@ -163,13 +164,13 @@ export function Patterns() {
                         </MemberLink>
                       </Table.Td>
                       <Table.Td>{formatNumber(row.relevance_pct, 1)}%</Table.Td>
-                      <Table.Td className="f9-cell-text">{row.top_committee}</Table.Td>
+                      <Table.Td>{row.top_committee}</Table.Td>
                       <Table.Td>{row.top_sector}</Table.Td>
                     </Table.Tr>
                   ))}
                 </Table.Tbody>
               </Table>
-            </Table.ScrollContainer>
+            </CardTable>
 
             <Select
               mt="md"
@@ -192,7 +193,7 @@ export function Patterns() {
             ) : null}
 
             {committeeDrill.data?.rows.length ? (
-              <Table.ScrollContainer minWidth={700} mt="md">
+              <CardTable minWidth={700} mt="md" phoneSpans={[4, 8, 12, 4, 4, 4]}>
                 <Table striped data-testid="patterns-committee-drill-table">
                   <Table.Thead>
                     <Table.Tr>
@@ -211,7 +212,7 @@ export function Patterns() {
                           <TickerLink ticker={row.ticker} />
                         </Table.Td>
                         <Table.Td>{row.sector}</Table.Td>
-                        <Table.Td className="f9-cell-text">{row.matching_committees}</Table.Td>
+                        <Table.Td>{row.matching_committees}</Table.Td>
                         <Table.Td>{row.transaction_type_label}</Table.Td>
                         <Table.Td>{formatDate(row.transaction_date)}</Table.Td>
                         <Table.Td>{row.amount_range_raw}</Table.Td>
@@ -219,7 +220,7 @@ export function Patterns() {
                     ))}
                   </Table.Tbody>
                 </Table>
-              </Table.ScrollContainer>
+              </CardTable>
             ) : !committeeMember ? (
               <Text c="dimmed" mt="md" data-testid="patterns-committee-drill-prompt">
                 Select a member above to see overlapping committee trades.
@@ -228,7 +229,7 @@ export function Patterns() {
           </ChartCard>
 
           <ChartCard collapsible title={COPY.patterns.coordinated} testId="patterns-coordinated">
-            <Table.ScrollContainer minWidth={800}>
+            <CardTable minWidth={800} phoneSpans={[3, 5, 4, 12, 4, 4, 4]}>
               <Table striped data-testid="patterns-coordinated-table">
                 <Table.Thead>
                   <Table.Tr>
@@ -259,7 +260,7 @@ export function Patterns() {
                   ))}
                 </Table.Tbody>
               </Table>
-            </Table.ScrollContainer>
+            </CardTable>
 
             <Select
               mt="md"
@@ -282,7 +283,7 @@ export function Patterns() {
             ) : null}
 
             {coordinatedTx.data?.rows.length ? (
-              <Table.ScrollContainer minWidth={700} mt="md">
+              <CardTable minWidth={700} mt="md" phoneSpans={[8, 4, 4, 4, 4]}>
                 <Table striped data-testid="patterns-coordinated-tx-table">
                   <Table.Thead>
                     <Table.Tr>
@@ -309,7 +310,7 @@ export function Patterns() {
                     ))}
                   </Table.Tbody>
                 </Table>
-              </Table.ScrollContainer>
+              </CardTable>
             ) : !coordinatedKey ? (
               <Text c="dimmed" mt="md" data-testid="patterns-coordinated-drill-prompt">
                 Select a pattern above to inspect its trades.
@@ -360,7 +361,7 @@ export function Patterns() {
                 />
               </Stack>
             ) : null}
-            <Table.ScrollContainer minWidth={780}>
+            <CardTable minWidth={780} phoneSpans={[3, 3, 3, 3, 6, 6]}>
               <Table striped data-testid="patterns-volume-table">
                 <Table.Thead>
                   <Table.Tr>
@@ -393,7 +394,7 @@ export function Patterns() {
                   ))}
                 </Table.Tbody>
               </Table>
-            </Table.ScrollContainer>
+            </CardTable>
           </ChartCard>
 
           <ChartCard collapsible title={COPY.patterns.bipartisan} testId="patterns-bipartisan">
@@ -402,7 +403,7 @@ export function Patterns() {
                 {COPY.patterns.bipartisanEmpty}
               </Text>
             ) : (
-              <Table.ScrollContainer minWidth={800}>
+              <CardTable minWidth={800} phoneSpans={[3, 3, 3, 3, 12, 6, 6]}>
                 <Table striped data-testid="patterns-bipartisan-table">
                   <Table.Thead>
                     <Table.Tr>
@@ -433,7 +434,7 @@ export function Patterns() {
                     ))}
                   </Table.Tbody>
                 </Table>
-              </Table.ScrollContainer>
+              </CardTable>
             )}
           </ChartCard>
         </Stack>

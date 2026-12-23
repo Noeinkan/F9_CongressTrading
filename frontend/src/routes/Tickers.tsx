@@ -26,6 +26,7 @@ import {
   useTickersList,
 } from "@/api/tickers";
 import { AmountRangeFilter, type AmountRangeFilterValue } from "@/components/AmountRangeFilter";
+import { CardTable } from "@/components/CardTable";
 import { ChartCard } from "@/components/ChartCard";
 import { CumulativeExposurePerMember } from "@/components/CumulativeExposurePerMember";
 import { DirectionBadge } from "@/components/DirectionBadge";
@@ -379,7 +380,7 @@ export function Tickers() {
             ) : null}
 
             <ChartCard collapsible title={COPY.tickers.whoTraded} testId="tickers-members-table">
-              <Table.ScrollContainer minWidth={900}>
+              <CardTable minWidth={900} phoneSpans={[12, 2, 2, 2, 2, 4, 4, 4, 4]}>
                 <Table striped data-testid="tickers-who-traded">
                   <Table.Thead>
                     <Table.Tr>
@@ -436,7 +437,7 @@ export function Tickers() {
                     })}
                   </Table.Tbody>
                 </Table>
-              </Table.ScrollContainer>
+              </CardTable>
             </ChartCard>
 
             <ChartCard
@@ -452,7 +453,7 @@ export function Tickers() {
                 testId="tickers-amount-range-filter"
               />
               {filteredTransactions.length > 0 ? (
-                <Table.ScrollContainer minWidth={1100}>
+                <CardTable minWidth={1100} phoneSpans={[4, 8, 4, 8, 6, 6, 6, 6]}>
                   <Table striped data-testid="tickers-trade-history-table">
                     <Table.Thead>
                       <Table.Tr>
@@ -460,8 +461,8 @@ export function Tickers() {
                         <Table.Th>Member</Table.Th>
                         <Table.Th>Type</Table.Th>
                         <Table.Th>Amount</Table.Th>
-                        <Table.Th>Price (trade)</Table.Th>
-                        <Table.Th>Price (now)</Table.Th>
+                        <Table.Th data-phone-label="Then">Price (trade)</Table.Th>
+                        <Table.Th data-phone-label="Now">Price (now)</Table.Th>
                         <Table.Th>Return</Table.Th>
                         <Table.Th>Est. P&amp;L</Table.Th>
                       </Table.Tr>
@@ -538,7 +539,7 @@ export function Tickers() {
                       ))}
                     </Table.Tbody>
                   </Table>
-                </Table.ScrollContainer>
+                </CardTable>
               ) : (
                 <Text c="dimmed">
                   {amountRange

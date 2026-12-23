@@ -25,6 +25,7 @@ import {
   useMembersSummary,
 } from "@/api/members";
 import type { MemberActivityRow, TickerTimelineRow } from "@/api/types";
+import { CardTable } from "@/components/CardTable";
 import { ChartCard } from "@/components/ChartCard";
 import { DirectionBadge } from "@/components/DirectionBadge";
 import { useFilters } from "@/components/FilterContext";
@@ -350,7 +351,7 @@ export function Members() {
                   ) : committeeData.data.rows.length === 0 ? (
                     <Text c="dimmed">No committee-relevant trades for this member.</Text>
                   ) : (
-                    <Table.ScrollContainer minWidth={700}>
+                    <CardTable minWidth={700} phoneSpans={[4, 8, 12, 4, 4, 4]}>
                       <Table striped data-testid="members-committee-table">
                         <Table.Thead>
                           <Table.Tr>
@@ -369,7 +370,7 @@ export function Members() {
                                 <TickerLink ticker={row.ticker} />
                               </Table.Td>
                               <Table.Td>{row.sector}</Table.Td>
-                              <Table.Td className="f9-cell-text">{row.matching_committees}</Table.Td>
+                              <Table.Td>{row.matching_committees}</Table.Td>
                               <Table.Td>
                                 <DirectionBadge
                                   label={row.transaction_type_label}
@@ -387,13 +388,13 @@ export function Members() {
                           ))}
                         </Table.Tbody>
                       </Table>
-                    </Table.ScrollContainer>
+                    </CardTable>
                   )}
                 </ChartCard>
               ) : null}
 
               <ChartCard collapsible title={COPY.members.byTicker} testId="members-by-ticker">
-                <Table.ScrollContainer minWidth={820}>
+                <CardTable minWidth={820} phoneSpans={[4, 3, 5, 4, 8, 4, 4, 4]}>
                   <Table striped data-testid="members-by-ticker-table">
                     <Table.Thead>
                       <Table.Tr>
@@ -418,7 +419,7 @@ export function Members() {
                             <Table.Td>
                               <TickerLink ticker={row.ticker} />
                             </Table.Td>
-                            <Table.Td c="dimmed" className="f9-cell-text">{row.issuer_name || "—"}</Table.Td>
+                            <Table.Td c="dimmed">{row.issuer_name || "—"}</Table.Td>
                             <Table.Td>
                               <DirectionBadge
                                 label={row.transaction_type_label}
@@ -477,7 +478,7 @@ export function Members() {
                       })}
                     </Table.Tbody>
                   </Table>
-                </Table.ScrollContainer>
+                </CardTable>
               </ChartCard>
 
               <ChartCard

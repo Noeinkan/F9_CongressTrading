@@ -92,5 +92,6 @@ the one escape hatch and is only ever allowed to shrink.
 - Keep changes small and targeted; PTR/FD parsing is layout-sensitive — match existing patterns.
 - API routers stay thin; logic lives in `repository.py`/`query.py`.
 - **Frontend page recipe:** `PageState` + `SectionIntro` + `ChartCard`; KPIs via `KpiTile` only (optional detail/sparkline/delta).
+- **Frontend table recipe:** wrap every wide table in `CardTable` with `phoneSpans`, never `Table.ScrollContainer` directly, or it scrolls sideways on a phone.
 - **Frontend chart recipe:** pure option builder in `frontend/src/charts/` + thin wrapper that uses `EChartsChart` (do not import `echarts-for-react` elsewhere).
 - **Entity navigation:** `MemberLink` / `TickerLink` / `entityLinks.ts` — reuse before inventing new link helpers.

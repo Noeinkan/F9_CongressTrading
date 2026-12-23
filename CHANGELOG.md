@@ -5,6 +5,14 @@ All notable changes to this project are recorded here. The format follows
 version numbers: each section is dated by its last change. Entries before
 2026-11 were rebuilt from the git history on 2026-12-08 and are summarised.
 
+## 2026-12-23
+
+### Changed
+- **Tables no longer scroll sideways on a phone.** Below 576 px each row becomes a card with every
+  value labelled; the first 10 rows show, with a "Show all" button under them, and sortable columns
+  become "Sort by" buttons above. Desktop tables are unchanged. The shared wrapper is
+  `CardTable.tsx`.
+
 ## 2026-12-20
 
 ### Added

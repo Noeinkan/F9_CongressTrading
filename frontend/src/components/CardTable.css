@@ -1,0 +1,117 @@
+/* Phone layout for every table wrapped in <CardTable>: one card per row.
+   CardTable.tsx puts data-label and --phone-span on the cells. */
+.card-table {
+  scroll-margin-top: calc(var(--app-shell-header-height, 64px) + 16px);
+}
+
+@media (max-width: 575.98px) {
+  .card-table .mantine-ScrollArea-content,
+  .card-table .mantine-TableScrollContainer-scrollContainerInner {
+    display: block;
+    min-width: 0;
+  }
+
+  /* !important: some tables carry an inline desktop min-width (miw). */
+  .card-table .mantine-Table-table {
+    display: block;
+    min-width: 0 !important;
+  }
+
+  .card-table .mantine-Table-tbody {
+    display: grid;
+    gap: 8px;
+  }
+
+  .card-table .mantine-Table-tbody > .mantine-Table-tr {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--mantine-color-gray-3);
+    border-radius: var(--mantine-radius-sm);
+  }
+
+  /* 10 = PHONE_ROWS in CardTable.tsx */
+  .card-table[data-collapsed] .mantine-Table-tbody > .mantine-Table-tr:nth-child(n + 11) {
+    display: none;
+  }
+
+  .card-table .mantine-Table-td {
+    display: block;
+    grid-column: span var(--phone-span, 4);
+    min-width: 0;
+    max-width: none;
+    padding: 0 !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+
+  .card-table .mantine-Table-td[data-label]:not([data-label=""], [data-card-title])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 1px;
+    color: var(--mantine-color-gray-7);
+    font-size: 0.68rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .card-table .mantine-Table-td[data-card-title] {
+    font-weight: 600;
+  }
+
+  .card-table .mantine-Table-td:empty {
+    display: none;
+  }
+
+  /* The cells carry their own labels, so of the header only the sortable
+     columns stay, as a row of buttons above the cards. */
+  .card-table .mantine-Table-thead {
+    display: block;
+    position: static;
+    background: none;
+  }
+
+  .card-table .mantine-Table-thead > .mantine-Table-tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+  }
+
+  .card-table .mantine-Table-thead > .mantine-Table-tr:has([aria-sort]) {
+    padding-bottom: 10px;
+  }
+
+  .card-table .mantine-Table-thead > .mantine-Table-tr:has([aria-sort])::before {
+    content: "Sort by";
+    color: var(--mantine-color-gray-7);
+    font-size: 0.75rem;
+  }
+
+  .card-table .mantine-Table-th:not([aria-sort]) {
+    display: none;
+  }
+
+  .card-table .mantine-Table-th[aria-sort] {
+    position: static;
+    width: auto;
+    padding: 6px 10px !important;
+    border: 1px solid var(--mantine-color-gray-3);
+    border-radius: 999px;
+    background: var(--mantine-color-white);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .card-table .mantine-Table-th[aria-sort="ascending"],
+  .card-table .mantine-Table-th[aria-sort="descending"] {
+    border-color: var(--mantine-color-navy-6);
+    background: var(--mantine-color-navy-0);
+    color: var(--mantine-color-navy-8);
+    font-weight: 600;
+  }
+}

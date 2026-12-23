@@ -22,6 +22,7 @@ import {
 } from "@/api/review";
 import type { ReviewRow } from "@/api/types";
 import { BarChart } from "@/components/BarChart";
+import { CardTable } from "@/components/CardTable";
 import { ChartCard } from "@/components/ChartCard";
 import { useFilters } from "@/components/FilterContext";
 import { KpiTile } from "@/components/KpiTile";
@@ -311,7 +312,7 @@ export function Review() {
                       {reviewLock.message}
                     </Text>
                   ) : null}
-                  <Table.ScrollContainer minWidth={1100}>
+                  <CardTable minWidth={1100} phoneSpans={[8, 4, 8, 4, 4, 5, 3, 12]}>
                     <Table striped data-testid="review-summary-table">
                       <Table.Thead>
                         <Table.Tr>
@@ -352,7 +353,7 @@ export function Review() {
                         ))}
                       </Table.Tbody>
                     </Table>
-                  </Table.ScrollContainer>
+                  </CardTable>
                 </Stack>
 
                 <ChartCard
@@ -361,7 +362,7 @@ export function Review() {
                   title={COPY.review.transactionDetail}
                   testId="review-transaction-detail"
                 >
-                  <Table.ScrollContainer minWidth={900}>
+                  <CardTable minWidth={900} phoneSpans={[3, 9, 4, 8, 4, 8]}>
                     <Table striped data-testid="review-transaction-table">
                       <Table.Thead>
                         <Table.Tr>
@@ -379,7 +380,7 @@ export function Review() {
                             <Table.Td>
                               {row.ticker ? <TickerLink ticker={row.ticker} /> : "—"}
                             </Table.Td>
-                            <Table.Td className="f9-cell-text">{row.asset_name_raw || row.asset_name_normalized || "—"}</Table.Td>
+                            <Table.Td>{row.asset_name_raw || row.asset_name_normalized || "—"}</Table.Td>
                             <Table.Td>{row.transaction_type_label ?? row.transaction_type}</Table.Td>
                             <Table.Td>
                               <MemberLink name={row.member} />
@@ -390,7 +391,7 @@ export function Review() {
                         ))}
                       </Table.Tbody>
                     </Table>
-                  </Table.ScrollContainer>
+                  </CardTable>
                 </ChartCard>
 
                 {totalPages > 1 ? (

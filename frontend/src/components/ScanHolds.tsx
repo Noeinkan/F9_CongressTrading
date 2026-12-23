@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApiError } from "@/api/client";
 import { useApproveScanHold, useDismissScanHold, useScanHolds } from "@/api/scans";
 import type { ScanHoldRow } from "@/api/types";
+import { CardTable } from "@/components/CardTable";
 import { ChartCard } from "@/components/ChartCard";
 import { MemberLink } from "@/components/MemberLink";
 import { useDemoLock } from "@/hooks/useDemoLock";
@@ -161,7 +162,7 @@ export function ScanHolds() {
           confirm them: open the PDF page, correct the fields if needed, then press Confirm. Discard
           removes a row that is not a trade.
         </Text>
-        <Table.ScrollContainer minWidth={1100}>
+        <CardTable minWidth={1100} phoneSpans={[12, 12, 12, 6, 6, 12, 12]}>
           <Table striped data-testid="scan-holds-table">
             <Table.Thead>
               <Table.Tr>
@@ -180,7 +181,7 @@ export function ScanHolds() {
               ))}
             </Table.Tbody>
           </Table>
-        </Table.ScrollContainer>
+        </CardTable>
         <Group justify="space-between">
           <Text size="sm" c="dimmed">
             {data.total.toLocaleString()} rows waiting

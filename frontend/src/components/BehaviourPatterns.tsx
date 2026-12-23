@@ -18,6 +18,7 @@ import type { BehaviourClusterRow, PeriodParams } from "@/api/types";
 import { COPY } from "@/copy";
 import { formatCount, formatDate, formatSignedPercent } from "@/utils/format";
 
+import { CardTable } from "./CardTable";
 import { ChartCard } from "./ChartCard";
 import { DirectionBadge } from "./DirectionBadge";
 import { KpiTile } from "./KpiTile";
@@ -134,7 +135,7 @@ export function BehaviourPatterns({ periodParams, windowDays }: Props) {
                 {COPY.patterns.behaviourEmpty}
               </Text>
             ) : (
-              <Table.ScrollContainer minWidth={980}>
+              <CardTable minWidth={980} phoneSpans={[8, 4, 8, 4, 12, 12]}>
                 <Table striped verticalSpacing="xs" data-testid="patterns-behaviour-table">
                   <Table.Thead>
                     <Table.Tr>
@@ -152,7 +153,7 @@ export function BehaviourPatterns({ periodParams, windowDays }: Props) {
                         <Table.Td>
                           <MemberLink name={row.member} />
                         </Table.Td>
-                        <Table.Td className={row.ticker ? undefined : "f9-cell-text"}>{row.ticker ? <TickerLink ticker={row.ticker} /> : (row.issuer_name ?? "—")}</Table.Td>
+                        <Table.Td>{row.ticker ? <TickerLink ticker={row.ticker} /> : (row.issuer_name ?? "—")}</Table.Td>
                         <Table.Td>
                           <Stack gap={2}>
                             <DirectionBadge
@@ -178,7 +179,7 @@ export function BehaviourPatterns({ periodParams, windowDays }: Props) {
                     ))}
                   </Table.Tbody>
                 </Table>
-              </Table.ScrollContainer>
+              </CardTable>
             )}
 
             <Text size="sm" fw={500}>
@@ -189,7 +190,7 @@ export function BehaviourPatterns({ periodParams, windowDays }: Props) {
                 {COPY.patterns.behaviourSpellsEmpty}
               </Text>
             ) : (
-              <Table.ScrollContainer minWidth={760}>
+              <CardTable minWidth={760} phoneSpans={[12, 4, 4, 4, 12]}>
                 <Table striped data-testid="patterns-behaviour-spells">
                   <Table.Thead>
                     <Table.Tr>
@@ -216,7 +217,7 @@ export function BehaviourPatterns({ periodParams, windowDays }: Props) {
                     ))}
                   </Table.Tbody>
                 </Table>
-              </Table.ScrollContainer>
+              </CardTable>
             )}
 
             <Text size="xs" c="dimmed">
@@ -238,7 +239,7 @@ export function BehaviourPatterns({ periodParams, windowDays }: Props) {
             {data.shared_timing.length === 0 ? (
               <Text c="dimmed">{COPY.patterns.sharedTimingEmpty}</Text>
             ) : (
-              <Table.ScrollContainer minWidth={980}>
+              <CardTable minWidth={980} phoneSpans={[4, 8, 12, 8, 4, 12]}>
                 <Table striped verticalSpacing="xs" data-testid="patterns-shared-timing-table">
                   <Table.Thead>
                     <Table.Tr>
@@ -281,7 +282,7 @@ export function BehaviourPatterns({ periodParams, windowDays }: Props) {
                     ))}
                   </Table.Tbody>
                 </Table>
-              </Table.ScrollContainer>
+              </CardTable>
             )}
           </Stack>
         ) : (
@@ -342,7 +343,7 @@ function BehaviourBacktest({
       {isError ? <Text c="red">The backtest failed.</Text> : null}
       {data ? (
         <Stack gap="xs">
-          <Table.ScrollContainer minWidth={760}>
+          <CardTable minWidth={760} phoneSpans={[12, 4, 8, 4, 4, 4]}>
             <Table striped data-testid="patterns-backtest-table">
               <Table.Thead>
                 <Table.Tr>
@@ -382,7 +383,7 @@ function BehaviourBacktest({
                 ))}
               </Table.Tbody>
             </Table>
-          </Table.ScrollContainer>
+          </CardTable>
           <Text size="xs" c="dimmed">
             {formatDate(data.start)} – {formatDate(data.end)}, {data.horizon_days} days after each disclosure. A move
             &ldquo;went their way&rdquo; when the price rose after a purchase or fell after a sale. {data.note}

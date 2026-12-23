@@ -20,6 +20,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { rawExportCsvUrl, useRawTransactions } from "@/api/raw";
 import type { ColumnMeta, RawParams } from "@/api/types";
+import { CardTable } from "@/components/CardTable";
 import { ChartCard } from "@/components/ChartCard";
 import { DirectionBadge } from "@/components/DirectionBadge";
 import { useFilters } from "@/components/FilterContext";
@@ -35,6 +36,16 @@ import {
 } from "@/utils/transactions";
 
 /** Free-text columns that may wrap on a phone; every other cell stays on one line. */
+/** Width of each column on a phone card, in twelfths (see CardTable); 4 when absent. */
+const PHONE_SPANS: Record<string, number> = {
+  member: 12,
+  issuer_name: 8,
+  asset_name_normalized: 12,
+  amount_low: 3,
+  amount_high: 3,
+  amount_range_raw: 6,
+};
+
 const LONG_TEXT_COLUMNS = new Set(["issuer_name", "asset_name_normalized"]);
 
 function quartersParam(quarters: string[]): string | undefined {
@@ -153,6 +164,11 @@ export function Raw() {
     [data?.columns],
   );
 
+  const phoneSpans = useMemo(
+    () => (data?.columns ?? []).map((col) => PHONE_SPANS[col.key] ?? 4),
+    [data?.columns],
+  );
+
   const table = useReactTable({
     data: data?.rows ?? [],
     columns,
@@ -229,7 +245,7 @@ export function Raw() {
         </Group>
 
         <ChartCard collapsible title="Transactions" testId="raw-table-card">
-          <Table.ScrollContainer minWidth={900}>
+          <CardTable minWidth={900} phoneSpans={phoneSpans}>
             <Table striped highlightOnHover data-testid="raw-table">
               <Table.Thead>
                 {table.getHeaderGroups().map((hg) => (
@@ -239,6 +255,15 @@ export function Raw() {
                       return (
                         <Table.Th
                           key={header.id}
+                          aria-sort={
+                            !col?.sortable
+                              ? undefined
+                              : sortColumn !== col.key
+                                ? "none"
+                                : sortOrder === "desc"
+                                  ? "descending"
+                                  : "ascending"
+                          }
                           style={{ cursor: col?.sortable ? "pointer" : "default" }}
                           onClick={() => {
                             if (!col?.sortable) return;
@@ -277,7 +302,7 @@ export function Raw() {
                         {row.getVisibleCells().map((cell) => {
                           const col = cell.column.columnDef.meta as ColumnMeta;
                           return (
-                            <Table.Td key={cell.id} className={LONG_TEXT_COLUMNS.has(col.key) ? "f9-cell-text" : undefined}>
+                            <Table.Td key={cell.id}>
                               {cellContent(
                                 col,
                                 cell.getValue(),
@@ -300,7 +325,7 @@ export function Raw() {
                 )}
               </Table.Tbody>
             </Table>
-          </Table.ScrollContainer>
+          </CardTable>
           {data && data.total_pages > 0 ? (
             <Group justify="space-between" mt="md">
               <Text size="sm" c="dimmed">
