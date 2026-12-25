@@ -28,6 +28,14 @@ export function useIsMobile(): boolean {
 }
 
 /**
+ * True on phones only (below 576px). Unlike `useIsMobile`, right from the first
+ * render, so neither layout flashes before the other.
+ */
+export function useIsPhone(): boolean {
+  return useMantineMediaQuery(QUERIES.xs, undefined, { getInitialValueInEffect: false });
+}
+
+/**
  * True below Mantine's `lg` (992px): too narrow for the inline nav plus the
  * top-bar controls, so the bar collapses to one row with a ☰ menu.
  */

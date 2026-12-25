@@ -5,6 +5,17 @@ All notable changes to this project are recorded here. The format follows
 version numbers: each section is dated by its last change. Entries before
 2026-11 were rebuilt from the git history on 2026-12-08 and are summarised.
 
+## 2026-12-25
+
+### Changed
+- **Easier to get around on a phone** (below 576 px; wider screens are unchanged). A bar fixed at the
+  bottom opens Home, Tickers, Members and Patterns; "More" holds the other pages, the sibling apps,
+  Feedback, Support and Log out. It opens pages at the top (`PhoneNav.tsx`).
+- Page tops are shorter: a one-line title, compact headline numbers, and on Tickers one field that
+  both picks from the list and accepts any typed symbol.
+- Buttons, fields, sort buttons and the links in table cards are about 40-44 px to the touch, and
+  field text is 16 px so iPhones do not zoom in.
+
 ## 2026-12-23
 
 ### Changed

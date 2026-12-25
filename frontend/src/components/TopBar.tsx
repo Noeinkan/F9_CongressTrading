@@ -4,15 +4,14 @@ import { useMemo, useState } from "react";
 
 import { DonateButton } from "./DonateButton";
 import { FeedbackButton } from "./FeedbackButton";
+import { MenuExtras } from "./MenuExtras";
 import { NightlyStatus } from "./NightlyStatus";
 import { PeriodFilter } from "./PeriodFilter";
 import { RefreshControl } from "./RefreshControl";
-import { BackToSibling, SiblingAppsMenu, useCurrentTicker, useSiblingApps } from "./SiblingApps";
+import { BackToSibling, SiblingAppsMenu } from "./SiblingApps";
 import { UserMenu } from "./UserMenu";
 import { useDemoStatus } from "@/api/demo";
-import { siblingLabel, siblingUrl } from "@/config/siblingApps";
-import { useCompactTopBar } from "@/hooks/useMediaQuery";
-import { kofiUrl } from "@/utils/format";
+import { useCompactTopBar, useIsPhone } from "@/hooks/useMediaQuery";
 
 export const NAV_ITEMS = [
   { to: "/", label: "Home" },
@@ -37,8 +36,9 @@ const burgerStyle = {
 } as const;
 
 /**
- * Phones have room for one row: the pages, the sibling apps, Feedback and
+ * Small screens have room for one row: the pages, the sibling apps, Feedback and
  * Support live in this menu; the bar keeps the time frame, Refresh and account.
+ * Below 576px `PhoneNav` at the bottom replaces it.
  */
 function MobilePagesMenu({
   items,
@@ -51,9 +51,6 @@ function MobilePagesMenu({
 }) {
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const siblings = useSiblingApps();
-  const ticker = useCurrentTicker();
-  const supportUrl = kofiUrl();
   return (
     <Menu position="bottom-start" shadow="md" width={220}>
       <Menu.Target>
@@ -81,39 +78,7 @@ function MobilePagesMenu({
             </Menu.Item>
           );
         })}
-        {siblings.length > 0 ? (
-          <>
-            <Menu.Divider />
-            <Menu.Label>{ticker ? `Open ${ticker} in` : "Other apps"}</Menu.Label>
-            {siblings.map((key) => (
-              <Menu.Item
-                key={key}
-                component="a"
-                href={siblingUrl(key, ticker) ?? undefined}
-                data-testid={`mobile-sibling-${key}`}
-              >
-                {siblingLabel(key)}
-              </Menu.Item>
-            ))}
-          </>
-        ) : null}
-        <Menu.Divider />
-        {showNightly ? <NightlyStatus inline /> : null}
-        <Menu.Item onClick={onFeedback} data-testid="mobile-feedback">
-          Feedback
-        </Menu.Item>
-        {supportUrl ? (
-          <Menu.Item
-            component="a"
-            href={supportUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            c="orange.8"
-            data-testid="mobile-support"
-          >
-            Support on Ko-fi
-          </Menu.Item>
-        ) : null}
+        <MenuExtras onFeedback={onFeedback} showNightly={showNightly} />
       </Menu.Dropdown>
     </Menu>
   );
@@ -122,6 +87,7 @@ function MobilePagesMenu({
 export function TopBar() {
   const location = useLocation();
   const compact = useCompactTopBar();
+  const phone = useIsPhone();
   const navItems = useVisibleNavItems();
   // The refresh runs the disclosure ingest against the Clerk. The demo serves a
   // frozen snapshot and the API refuses the call anyway, so the control is
@@ -140,11 +106,13 @@ export function TopBar() {
         data-testid="topbar-mobile"
       >
         <Group gap={6} wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
-          <MobilePagesMenu
-            items={navItems}
-            onFeedback={() => setFeedbackOpen(true)}
-            showNightly={!isDemo}
-          />
+          {phone ? null : (
+            <MobilePagesMenu
+              items={navItems}
+              onFeedback={() => setFeedbackOpen(true)}
+              showNightly={!isDemo}
+            />
+          )}
           <Text
             component={Link}
             to="/"
@@ -160,7 +128,7 @@ export function TopBar() {
         <Group gap={6} wrap="nowrap">
           <PeriodFilter />
           {isDemo ? null : <RefreshControl />}
-          <UserMenu />
+          {phone ? null : <UserMenu />}
         </Group>
         <FeedbackButton
           hideTrigger
@@ -225,7 +193,7 @@ export function useVisibleNavItems(): readonly NavItem[] {
 }
 
 /** Preserve period filters when switching pages so the slice stays shareable. */
-function periodSearch(searchParams: URLSearchParams): string {
+export function periodSearch(searchParams: URLSearchParams): string {
   const q = new URLSearchParams();
   const lookback = searchParams.get("lookback");
   const quarters = searchParams.get("quarters");

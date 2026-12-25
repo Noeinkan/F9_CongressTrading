@@ -221,7 +221,7 @@ export function Review() {
             copy={COPY.review.copy}
           />
 
-          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md" className="phone-kpis">
             <KpiTile
               kpi={{
                 key: "open",

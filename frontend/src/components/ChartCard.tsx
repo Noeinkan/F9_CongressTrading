@@ -71,7 +71,7 @@ export function ChartCard({
     <Card withBorder radius="md" padding="md" id={id} data-testid={testId}>
       <Stack gap="sm">
         <Stack gap={2}>
-          <Card.Section inheritPadding py="xs">
+          <Card.Section inheritPadding py={{ base: 4, xs: "xs" }}>
             <div
               role={collapsible ? "button" : undefined}
               tabIndex={collapsible ? 0 : undefined}
@@ -98,7 +98,7 @@ export function ChartCard({
                   </div>
                 ) : null}
                 {collapsible ? (
-                  <ActionIcon variant="subtle" aria-hidden tabIndex={-1}>
+                  <ActionIcon variant="subtle" className="chart-card-chevron" aria-hidden tabIndex={-1}>
                     <ChevronIcon opened={opened} />
                   </ActionIcon>
                 ) : null}

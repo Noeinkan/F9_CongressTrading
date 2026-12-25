@@ -309,7 +309,7 @@ export function Members() {
                 data-testid="members-trade-view"
               />
 
-              <SimpleGrid cols={{ base: 2, lg: 4 }} spacing="md">
+              <SimpleGrid cols={{ base: 2, lg: 4 }} spacing="md" className="phone-kpis phone-kpis-pairs">
                 <KpiTile
                   kpi={{
                     key: "trades",

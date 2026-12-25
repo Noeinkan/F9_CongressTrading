@@ -61,6 +61,14 @@
     font-weight: 600;
   }
 
+  /* Names and tickers: a 44px tap area that takes no extra room. */
+  .card-table .mantine-Table-td a {
+    display: inline-block;
+    min-width: 44px;
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+
   .card-table .mantine-Table-td:empty {
     display: none;
   }
@@ -97,14 +105,24 @@
 
   .card-table .mantine-Table-th[aria-sort] {
     position: static;
+    display: flex;
+    align-items: center;
     width: auto;
-    padding: 6px 10px !important;
+    min-height: 40px;
+    padding: 0 12px !important;
     border: 1px solid var(--mantine-color-gray-3);
     border-radius: 999px;
     background: var(--mantine-color-white);
     font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.3;
+  }
+
+  /* A button inside the pill fills it, so its edge can be tapped too. */
+  .card-table .mantine-Table-th[aria-sort] > button {
+    min-height: 40px;
+    margin-inline: -12px;
+    padding-inline: 12px;
   }
 
   .card-table .mantine-Table-th[aria-sort="ascending"],

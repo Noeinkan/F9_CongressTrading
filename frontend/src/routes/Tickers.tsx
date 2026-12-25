@@ -39,6 +39,7 @@ import { PriceOverlayChart } from "@/components/PriceOverlayChart";
 import { SectionIntro } from "@/components/SectionIntro";
 import { TickerTimeline } from "@/components/TickerTimeline";
 import { COPY } from "@/copy";
+import { useIsPhone } from "@/hooks/useMediaQuery";
 import {
   formatDate,
   formatSignedPercent,
@@ -96,6 +97,8 @@ export function Tickers() {
   const siblingApps = useSiblingApps();
   const [searchParams, setSearchParams] = useSearchParams();
   const [manualTicker, setManualTicker] = useState(searchParams.get("ticker_override") ?? "");
+  const phone = useIsPhone();
+  const [tickerSearch, setTickerSearch] = useState("");
   const [amountRange, setAmountRange] = useState<AmountRangeFilterValue>(null);
 
   const periodParams = useMemo(
@@ -147,15 +150,37 @@ export function Tickers() {
     return options;
   }, [listQuery.data?.rows, urlTicker]);
 
+  // On a phone one field does both jobs: pick from the list, or type any symbol.
+  const phoneOptions = useMemo(() => {
+    const typed = tickerSearch.trim().toUpperCase();
+    const extra = [tickerForView, /^[A-Z][A-Z0-9.-]{0,9}$/.test(typed) ? typed : ""].filter(
+      (symbol, i, all) =>
+        symbol && all.indexOf(symbol) === i && !tickerOptions.some((o) => o.value === symbol),
+    );
+    return [
+      ...tickerOptions,
+      ...extra.map((symbol) => ({
+        value: symbol,
+        label: symbol === tickerForView ? symbol : `Open ${symbol}`,
+      })),
+    ];
+  }, [tickerOptions, tickerSearch, tickerForView]);
+
   const setSelectedTicker = (value: string | null) => {
     if (!value) return;
     const next = new URLSearchParams(searchParams);
     next.set("ticker", value);
+    if (phone) {
+      // No separate symbol box there to clear by hand.
+      next.delete("ticker_override");
+      setManualTicker("");
+    }
     setSearchParams(next);
   };
 
   const tickerValues = useMemo(() => tickerOptions.map((o) => o.value), [tickerOptions]);
-  const selectedIndex = selectedTicker ? tickerValues.indexOf(selectedTicker) : -1;
+  const shownTicker = phone ? tickerForView : selectedTicker;
+  const selectedIndex = shownTicker ? tickerValues.indexOf(shownTicker) : -1;
 
   const goPrevTicker = () => {
     if (tickerValues.length === 0) return;
@@ -209,7 +234,8 @@ export function Tickers() {
             title={COPY.tickers.title}
             copy={COPY.tickers.copy}
           />
-          <Group gap="xs" wrap="wrap">
+          {/* On a phone the same links are in the bottom bar, under More. */}
+          <Group gap="xs" wrap="wrap" visibleFrom="xs">
             {(
               [
                 ["sfa", "Open in SearchForAlpha", "tickers-open-searchforalpha", "orange"],
@@ -248,7 +274,7 @@ export function Tickers() {
 
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md" style={{ alignItems: "end" }}>
           <Stack gap={6}>
-            <Group justify="space-between" align="baseline" gap="xs">
+            <Group justify="space-between" align="baseline" gap="xs" visibleFrom="xs">
               <Text size="sm" fw={500}>
                 Ticker
               </Text>
@@ -270,10 +296,24 @@ export function Tickers() {
                 <ChevronLeftIcon />
               </ActionIcon>
               <Select
-                data={tickerOptions}
-                value={selectedTicker || null}
+                aria-label="Ticker"
+                data={phone ? phoneOptions : tickerOptions}
+                value={(phone ? tickerForView : selectedTicker) || null}
                 onChange={setSelectedTicker}
                 searchable
+                {...(phone
+                  ? {
+                      searchValue: tickerSearch,
+                      onSearchChange: setTickerSearch,
+                      allowDeselect: false,
+                      // Start from an empty field; leaving it puts the ticker back.
+                      onFocus: () => setTickerSearch(""),
+                      placeholder: tickerForView || "Ticker",
+                      // Also puts the phone's keyboard away.
+                      onOptionSubmit: () => (document.activeElement as HTMLElement | null)?.blur(),
+                      nothingFoundMessage: "No match",
+                    }
+                  : {})}
                 disabled={listQuery.isLoading && !urlTicker}
                 data-testid="tickers-select"
                 style={{ flex: 1 }}
@@ -291,6 +331,7 @@ export function Tickers() {
             </Group>
           </Stack>
           <TextInput
+            visibleFrom="xs"
             label="Or type a symbol"
             placeholder="e.g. NVDA"
             value={manualTicker}
@@ -311,7 +352,7 @@ export function Tickers() {
         ) : (
           <Stack gap="md">
             {issuer?.issuer_name ? (
-              <Card withBorder radius="md" padding="lg" data-testid="tickers-company-header">
+              <Card withBorder radius="md" p={{ base: "sm", xs: "lg" }} data-testid="tickers-company-header">
                 <Stack gap="xs">
                   <Group gap="xs">
                     <Title order={4}>{issuer.issuer_name}</Title>
@@ -341,7 +382,7 @@ export function Tickers() {
             )}
 
             {kpis ? (
-              <SimpleGrid cols={{ base: 2, lg: 4 }} spacing="md">
+              <SimpleGrid cols={{ base: 2, lg: 4 }} spacing="md" className="phone-kpis">
                 <KpiTile kpi={{ key: "trades", label: "Trades", value: kpis.trades }} />
                 <KpiTile kpi={{ key: "members", label: "Members", value: kpis.members }} />
                 <KpiTile
@@ -358,11 +399,6 @@ export function Tickers() {
                     value: profile.data?.disclosed_range ?? kpis.disclosed_range,
                   }}
                 />
-              </SimpleGrid>
-            ) : null}
-
-            {kpis ? (
-              <SimpleGrid cols={{ base: 2, lg: 4 }} spacing="md">
                 <KpiTile
                   kpi={{
                     key: "weighted_return",

@@ -108,6 +108,28 @@ describe("Tickers route", () => {
     });
   });
 
+  it("on a phone, one field opens any typed symbol", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      ...matchMedia(query),
+      matches: query.includes("max-width: 575.98px"),
+    })) as typeof window.matchMedia;
+    try {
+      const user = userEvent.setup();
+      renderTickers(["/?ticker=AAPL&ticker_override=TSLA"]);
+      const field = screen.getByTestId("tickers-select");
+      expect(field).toHaveValue("TSLA");
+      await user.click(field);
+      await user.type(field, "zzqq");
+      await user.click(await screen.findByText("Open ZZQQ"));
+      await waitFor(() => expect(field).toHaveValue("ZZQQ"));
+      expect(useTickerProfile).toHaveBeenLastCalledWith("ZZQQ", expect.anything());
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
   it("cycles tickers with prev/next arrows", async () => {
     useTickersList.mockReturnValue({
       data: {

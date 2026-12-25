@@ -1,0 +1,34 @@
+.phone-nav {
+  display: flex;
+  height: 100%;
+}
+
+.phone-nav-item {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mantine-color-gray-7);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.phone-nav-item[aria-current],
+.phone-nav-item[data-active] {
+  color: var(--mantine-color-navy-7);
+  font-weight: 700;
+  box-shadow: inset 0 3px 0 var(--mantine-color-navy-6);
+}
+
+.phone-nav-item:focus-visible {
+  outline: 2px solid var(--mantine-color-navy-6);
+  outline-offset: -3px;
+}

@@ -185,6 +185,7 @@ the dashboard describe a trade identically.
 | `PillStrip.tsx` | Horizontal filter/selection pills |
 | `AmountRangeFilter.tsx` | Amount low/high filter control |
 | `FilterContext.tsx` | Shared period/lookback slice for pages |
+| `PhoneNav.tsx` | Phone page switcher: bar fixed at the bottom, with a More menu (`MenuExtras.tsx`, shared with the ☰ menu) |
 | `SidebarLayout.tsx` | Authenticated shell (TopBar, no sidebar; holds `FilterProvider`) |
 | `RefreshControl.tsx` | Top-bar admin refresh: button + status, details popover |
 | `PeriodFilter.tsx` | Top-bar time frame (3m / 6m / YTD / 1–10 y rolling / all) → `?lookback=`, shared by every page via `FilterContext` |
