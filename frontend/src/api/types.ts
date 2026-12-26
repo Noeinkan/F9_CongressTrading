@@ -798,6 +798,7 @@ export type TickerTransactionRow = {
   issuer_name: string;
   asset_name_raw?: string;
   disclosure_url?: string;
+  owner_type?: string;
   read_from?: string;
   price_trade?: string | null;
   price_session?: string | null;

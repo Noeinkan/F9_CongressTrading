@@ -96,6 +96,7 @@ _PROFILE_TX_COLUMNS = [
     "issuer_name",
     "asset_name_raw",
     "disclosure_url",
+    "owner_type",
     "read_from",
     "price_trade",
     "price_session",

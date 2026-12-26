@@ -48,6 +48,8 @@ def test_raw_default_shape(client):
     # Column meta describes the table to the frontend.
     meta = data["columns"][0]
     assert {"key", "label", "type", "sortable"} <= set(meta)
+    assert "owner_type" in {c["key"] for c in data["columns"]}
+    assert all("owner_type" in row for row in data["rows"])
 
 
 def test_raw_pagination_math(client):

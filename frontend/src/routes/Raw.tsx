@@ -30,6 +30,7 @@ import { SectionIntro } from "@/components/SectionIntro";
 import { TickerLink } from "@/components/TickerLink";
 import { useDemoLock } from "@/hooks/useDemoLock";
 import { formatCurrency, formatDate, formatNumber } from "@/utils/format";
+import { ownerLabel } from "@/utils/owner";
 import {
   classifyTransaction,
   directionTint,
@@ -38,7 +39,8 @@ import {
 /** Free-text columns that may wrap on a phone; every other cell stays on one line. */
 /** Width of each column on a phone card, in twelfths (see CardTable); 4 when absent. */
 const PHONE_SPANS: Record<string, number> = {
-  member: 12,
+  member: 8,
+  owner_type: 4,
   issuer_name: 8,
   asset_name_normalized: 12,
   amount_low: 3,
@@ -58,6 +60,8 @@ function cellContent(
   value: unknown,
   row: Record<string, unknown>,
 ): React.ReactNode {
+  // Before the blank check: an empty owner has its own wording.
+  if (col.key === "owner_type") return ownerLabel(value);
   if (value == null || value === "") return "—";
   switch (col.type) {
     case "date":
@@ -245,7 +249,7 @@ export function Raw() {
         </Group>
 
         <ChartCard collapsible title="Transactions" testId="raw-table-card">
-          <CardTable minWidth={900} phoneSpans={phoneSpans}>
+          <CardTable minWidth={1480} phoneSpans={phoneSpans}>
             <Table striped highlightOnHover data-testid="raw-table">
               <Table.Thead>
                 {table.getHeaderGroups().map((hg) => (

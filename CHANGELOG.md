@@ -5,6 +5,12 @@ All notable changes to this project are recorded here. The format follows
 version numbers: each section is dated by its last change. Entries before
 2026-11 were rebuilt from the git history on 2026-12-08 and are summarised.
 
+## 2026-12-26
+
+### Added
+- **"Owner" column** in Raw Data and in the Trade history table on Tickers: Self, Spouse, Dependent
+  or Joint, as written in the filing. "Not stated" means the filing left the owner box empty.
+
 ## 2026-12-25
 
 ### Changed

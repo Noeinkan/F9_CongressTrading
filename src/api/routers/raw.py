@@ -39,6 +39,7 @@ def _meta(key: str, label: str, type_: str) -> dict[str, Any]:
 # hardcoding them. ``type`` ∈ text/date/currency/number.
 _COLUMN_META: list[dict[str, Any]] = [
     _meta("member", "Member", "text"),
+    _meta("owner_type", "Owner", "text"),
     _meta("chamber", "Chamber", "text"),
     _meta("party", "Party", "text"),
     _meta("state", "State", "text"),

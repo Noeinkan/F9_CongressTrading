@@ -134,6 +134,7 @@ the dashboard describe a trade identically.
 | File | Responsibility |
 |------|---------------|
 | `format.ts` | Date / currency / number formatters |
+| `owner.ts` | Label for a trade's owner (Self / Spouse / Dependent / Joint / Not stated) |
 | `transactions.ts` | Sorting + display helpers for transaction tables |
 | `entityLinks.ts` | Member/ticker hrefs + chart-click → navigate helpers |
 | `feedback.ts` | Feedback categories, compose/validate, relay + mailto delivery |

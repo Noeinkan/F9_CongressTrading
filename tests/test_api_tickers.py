@@ -203,6 +203,7 @@ def test_ticker_detail_shape_for_real_symbol(client):
         tx_row = data["transactions"][0]
         assert "is_non_equity" in tx_row, "missing transactions.is_non_equity"
         assert isinstance(tx_row["is_non_equity"], bool)
+        assert "owner_type" in tx_row, "missing transactions.owner_type"
 
 
 def test_ticker_detail_tx_limit_param(client):

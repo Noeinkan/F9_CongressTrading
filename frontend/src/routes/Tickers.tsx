@@ -49,6 +49,7 @@ import {
 } from "@/utils/format";
 import { siblingLabel, siblingUrl } from "@/config/siblingApps";
 import { useSiblingApps } from "@/components/SiblingApps";
+import { ownerLabel } from "@/utils/owner";
 import { classifyAmountRange, rangeOpacity } from "@/utils/transactions";
 
 function quartersParam(quarters: string[]): string | undefined {
@@ -489,12 +490,13 @@ export function Tickers() {
                 testId="tickers-amount-range-filter"
               />
               {filteredTransactions.length > 0 ? (
-                <CardTable minWidth={1100} phoneSpans={[4, 8, 4, 8, 6, 6, 6, 6]}>
+                <CardTable minWidth={1180} phoneSpans={[4, 8, 6, 6, 12, 6, 6, 6, 6]}>
                   <Table striped data-testid="tickers-trade-history-table">
                     <Table.Thead>
                       <Table.Tr>
                         <Table.Th>Date</Table.Th>
                         <Table.Th>Member</Table.Th>
+                        <Table.Th>Owner</Table.Th>
                         <Table.Th>Type</Table.Th>
                         <Table.Th>Amount</Table.Th>
                         <Table.Th data-phone-label="Then">Price (trade)</Table.Th>
@@ -512,6 +514,9 @@ export function Tickers() {
                           <Table.Td>{formatDate(row.transaction_date)}</Table.Td>
                           <Table.Td>
                             <MemberLink name={row.member} />
+                          </Table.Td>
+                          <Table.Td data-testid="tickers-trade-history-owner">
+                            {ownerLabel(row.owner_type)}
                           </Table.Td>
                           <Table.Td>
                             <DirectionBadge
