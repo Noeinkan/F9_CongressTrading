@@ -828,10 +828,19 @@ export type TickerPriceOverlayResponse = {
   bars: { date: string; close: number }[];
   trades: {
     transaction_date: string;
+    session: string | null;
     y: number | null;
     member: string;
     transaction_type: string;
     transaction_type_label: string;
+    owner_type: string;
+    amount_range_raw: string;
+    amount_high: number | null;
+    filing_date: string | null;
+    filing_session: string | null;
+    filing_y: number | null;
+    read_from: string;
+    return_pct: number | null;
   }[];
 };
 

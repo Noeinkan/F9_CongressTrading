@@ -7,6 +7,17 @@ version numbers: each section is dated by its last change. Entries before
 
 ## 2026-12-26
 
+### Changed
+- **Price & trade overlay** (Tickers and Home) opens on the selected period, with a slider for the
+  rest, and fits its price axis to the prices in view. Buys point up and sales down, sized by amount;
+  same-day trades share one counted marker; a circle marks the day a trade was made public. Hovering
+  any day shows the close and each trade's member, owner, amount, dates and return.
+
+### Fixed
+- The chart placed a trade made on a closed-market day at the previous close; it now uses the next
+  session, like the Trade history table. Trades older than the stored prices are no longer drawn at
+  the first price: a note counts them.
+
 ### Added
 - **"Owner" column** in Raw Data and in the Trade history table on Tickers: Self, Spouse, Dependent
   or Joint, as written in the filing. "Not stated" means the filing left the owner box empty.

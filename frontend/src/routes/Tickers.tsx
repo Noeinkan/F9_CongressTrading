@@ -595,6 +595,7 @@ export function Tickers() {
                 <PriceOverlayChart
                   bars={priceOverlay.data.bars}
                   trades={priceOverlay.data.trades}
+                  lookback={lookback}
                 />
               ) : (
                 <Text c="dimmed" data-testid="tickers-no-polygon">

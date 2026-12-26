@@ -639,6 +639,7 @@ export function Home() {
                         <PriceOverlayChart
                           bars={priceOverlay.data.bars}
                           trades={priceOverlay.data.trades}
+                          lookback={lookback}
                           testId="home-price-overlay"
                         />
                       ) : (

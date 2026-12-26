@@ -826,15 +826,66 @@ def _disclosed_range_series(low: pd.Series, high: pd.Series) -> list[str]:
 # --------------------------------------------------------------------------- #
 # Price overlay (Polygon bars + trade markers)
 # --------------------------------------------------------------------------- #
+#: Longest wait for the next session (a holiday weekend). A trade further than
+#: this from any price is older than the history we hold.
+_MAX_SESSION_GAP_DAYS = 7
+
+
+def _session_near(closes: list[tuple[date, float]], when: Any) -> tuple[float, date] | None:
+    """Close for ``when`` by the Trade history rule, or None when no price is near."""
+    if pd.isna(when):
+        return None
+    target = pd.Timestamp(when).date()
+    hit = _resolve_session_close(closes, target)
+    if hit is None or abs((hit[1] - target).days) > _MAX_SESSION_GAP_DAYS:
+        return None
+    return hit
+
+
+def _overlay_marker(row: dict[str, Any], closes: list[tuple[date, float]]) -> dict[str, Any]:
+    """One trade of the overlay chart: where it sits, and what its tooltip says."""
+    def day(value: Any) -> str | None:
+        return None if pd.isna(value) else pd.Timestamp(value).strftime("%Y-%m-%d")
+
+    def text(key: str) -> str:
+        value = row.get(key)
+        return "" if pd.isna(value) else str(value).strip()
+
+    traded = _session_near(closes, row["transaction_date"])
+    filed = _session_near(closes, row.get("filing_date"))
+    if filed and filed[1] < pd.Timestamp(row["filing_date"]).date():
+        filed = None  # Newer than the last price: never shown public before it was.
+    amount_high = pd.to_numeric(row.get("amount_high"), errors="coerce")
+    return_pct = None
+    has_price_after = bool(traded) and traded[1] >= pd.Timestamp(row["transaction_date"]).date()
+    if has_price_after and not is_non_equity_asset(text("ticker"), text("asset_name_raw")):
+        return_pct, _ = _signed_return(text("transaction_type"), traded[0], closes[-1][1], None)
+    return {
+        "transaction_date": day(row["transaction_date"]),
+        "session": traded[1].isoformat() if traded else None,
+        "y": traded[0] if traded else None,
+        "member": text("member"),
+        "transaction_type": text("transaction_type"),
+        "transaction_type_label": transaction_type_display_label(row.get("transaction_type")),
+        "owner_type": text("owner_type"),
+        "amount_range_raw": text("amount_range_raw"),
+        "amount_high": None if pd.isna(amount_high) else float(amount_high),
+        "filing_date": day(row.get("filing_date")),
+        "filing_session": filed[1].isoformat() if filed else None,
+        "filing_y": filed[0] if filed else None,
+        "read_from": text("read_from"),
+        "return_pct": return_pct,
+    }
+
+
 def polygon_price_overlay(
     frame: pd.DataFrame, ticker: str
 ) -> dict[str, Any]:
     """Series for the price-and-trade overlay chart.
 
     Returns bars (``{date, close}``) and trade markers (one per disclosure
-    row for the ticker). The y-value of each trade marker is the bar close
-    on or before the trade date — the same convention
-    ``dashboard_shared.charts.build_price_overlay_figure`` uses.
+    row for the ticker). A marker sits on the trade date's close, or the next
+    session's when the market was shut, as in the Trade history table.
     """
     t = str(ticker).strip().upper()
     if not t:
@@ -854,35 +905,8 @@ def polygon_price_overlay(
                 continue
             bar_records.append({"date": d.strftime("%Y-%m-%d"), "close": float(c)})
 
-    trade_records: list[dict[str, Any]] = []
-    if not sub.empty:
-        bars_sorted = (
-            bars.assign(date=pd.to_datetime(bars["date"], errors="coerce"))
-            .dropna(subset=["date"])
-            .sort_values("date")
-            if not bars.empty
-            else pd.DataFrame()
-        )
-        for _, row in sub.iterrows():
-            td = row["transaction_date"]
-            y_val: float | None = None
-            if not bars_sorted.empty:
-                eligible = bars_sorted.loc[bars_sorted["date"] <= td, "close"]
-                if not eligible.empty:
-                    y_val = float(eligible.iloc[-1])
-            if y_val is None and not bars_sorted.empty:
-                y_val = float(bars_sorted["close"].iloc[0])
-            trade_records.append(
-                {
-                    "transaction_date": pd.Timestamp(td).strftime("%Y-%m-%d"),
-                    "y": y_val,
-                    "member": str(row.get("member", "")),
-                    "transaction_type": str(row.get("transaction_type", "")).strip(),
-                    "transaction_type_label": transaction_type_display_label(
-                        row.get("transaction_type")
-                    ),
-                }
-            )
+    closes = sorted((date.fromisoformat(b["date"]), b["close"]) for b in bar_records)
+    trade_records = [_overlay_marker(row, closes) for row in sub.to_dict("records")]
 
     return {
         "ticker": t,
