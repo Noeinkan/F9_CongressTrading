@@ -11,6 +11,7 @@ import type {
   PatternsParams,
   PatternsSummaryResponse,
   PeriodParams,
+  TimingResponse,
 } from "./types";
 
 export function usePatternsSummary(params?: PatternsParams) {
@@ -61,6 +62,16 @@ export function usePatternsBehaviourBacktest(params: BehaviourBacktestParams, en
     queryFn: () =>
       apiFetch<BehaviourBacktestResponse>(`/api/patterns/behaviour_backtest${behaviourSearch(params)}`),
     enabled,
+  });
+}
+
+/** Timing scores: the ranking, or everyone who traded `ticker` when one is given. */
+export function usePatternsTiming(params: PeriodParams & { ticker?: string }, enabled = true) {
+  return useQuery({
+    queryKey: ["patterns", "timing", params],
+    queryFn: () => apiFetch<TimingResponse>(`/api/patterns/timing${behaviourSearch(params)}`),
+    enabled,
+    staleTime: 5 * 60_000,
   });
 }
 

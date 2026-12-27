@@ -14,7 +14,10 @@ const usePatternsCoordinatedTransactions = vi.fn();
 const usePatternsBehaviour = vi.fn();
 const usePatternsBehaviourBacktest = vi.fn();
 
+const usePatternsTiming = vi.fn();
+
 vi.mock("@/api/patterns", () => ({
+  usePatternsTiming: (...args: unknown[]) => usePatternsTiming(...args),
   usePatternsSummary: (...args: unknown[]) => usePatternsSummary(...args),
   usePatternsCommitteeRelevant: (...args: unknown[]) => usePatternsCommitteeRelevant(...args),
   usePatternsCoordinatedTransactions: (...args: unknown[]) => usePatternsCoordinatedTransactions(...args),
@@ -163,6 +166,7 @@ describe("Patterns route", () => {
     usePatternsSummary.mockReturnValue({ data: sample, isLoading: false, isError: false });
     usePatternsCommitteeRelevant.mockReturnValue({ data: { rows: [] }, isLoading: false, isError: false });
     usePatternsCoordinatedTransactions.mockReturnValue({ data: { rows: [] }, isLoading: false, isError: false });
+    usePatternsTiming.mockReturnValue({ data: undefined });
     usePatternsBehaviour.mockReturnValue({ data: behaviour, isLoading: false, isError: false });
     usePatternsBehaviourBacktest.mockReturnValue({ data: undefined, isFetching: false, isError: false });
   });
@@ -184,6 +188,21 @@ describe("Patterns route", () => {
     const params = usePatternsBehaviour.mock.calls.at(-1)?.[0];
     expect(params).toMatchObject({ window_days: 90 });
     expect(params.size_multiple).toBeUndefined();
+  });
+
+  it("ranks timing with its verdict and says who was left out", async () => {
+    usePatternsTiming.mockReturnValue({
+      data: {
+        ready: true, window_days: 45, horizon_days: 90, min_trades: 20, min_days: 10, members_checked: 9,
+        note: "It is not a signal to follow.",
+        rows: [{ member: "Alice", trades: 40, days: 20, score: 64.6, buy_score: 70, sell_score: null, edge_pct: -2.1, verdict: "better" }],
+      },
+    });
+    renderPatterns();
+    const card = await screen.findByTestId("patterns-timing");
+    expect(card).toHaveTextContent("Better than chance");
+    expect(card).toHaveTextContent("-2.1%");
+    expect(card).toHaveTextContent("1 of 9 politicians");
   });
 
   it("renders patterns sections", async () => {

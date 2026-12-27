@@ -34,9 +34,9 @@ export const COPY = {
   tickers: {
     kicker: "Tickers",
     title: "Stock-level congressional activity",
-    copy: "Pick a symbol to see who traded it, price overlay, member timeline, and cumulative net exposure.",
+    copy: "Pick a symbol to see who traded it, their trades on the price, and cumulative net exposure.",
     whoTraded: "Who traded this ticker",
-    priceOverlay: "Price & trade overlay",
+    priceMembers: "Price & member trades",
     memberTimeline: "Member timeline",
     cumulativeExposure: "Net disclosed dollars over time",
     cumulativeGuideNote:
@@ -71,6 +71,10 @@ export const COPY = {
     sharedTimingCaption:
       "Several politicians trading one stock in the same direction within a short window, compared with how often that stock is normally traded together.",
     sharedTimingEmpty: "No shared-timing clusters became public in this window.",
+    timing: "Who picks good moments",
+    timingCaption:
+      "Buying low and selling high, on a 0-100 scale: 100 is always the best price around the trade, 0 always the worst, 50 what random days would give.",
+    timingEmpty: "Nobody has enough trades in this period. Try a longer one in the top bar.",
     backtest: "Backtest: what happened after disclosure",
     backtestCaption:
       "Replays the rules over past disclosures using only what was public on each day, then measures the price move from the first trading day after each disclosure.",

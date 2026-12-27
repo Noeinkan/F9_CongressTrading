@@ -22,6 +22,12 @@ vi.mock("@/api/tickers", () => ({
   useTickerCumulativeExposure: (...args: unknown[]) => useTickerCumulativeExposure(...args),
 }));
 
+const usePatternsTiming = vi.fn();
+
+vi.mock("@/api/patterns", () => ({
+  usePatternsTiming: (...args: unknown[]) => usePatternsTiming(...args),
+}));
+
 const useSessionQuery = vi.fn();
 const useDemoStatus = vi.fn();
 
@@ -101,6 +107,7 @@ describe("Tickers route", () => {
       isLoading: false,
       isError: false,
     });
+    usePatternsTiming.mockReturnValue({ data: undefined });
     useTickerCumulativeExposure.mockReturnValue({
       data: { ticker: "AAPL", members: [], truncated: false, rows: [] },
       isLoading: false,
@@ -128,6 +135,32 @@ describe("Tickers route", () => {
     } finally {
       window.matchMedia = matchMedia;
     }
+  });
+
+  it("isolates one member and shows their timing", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const base = { session: "2026-01-05", y: 90, transaction_type_label: "Buy", amount_high: 15000 };
+    useTickerPriceOverlay.mockReturnValue({
+      data: {
+        ready: true,
+        ticker: "AAPL",
+        bars: [{ date: "2026-01-05", close: 90 }, { date: "2026-01-06", close: 91 }],
+        trades: ["Alice", "Bob"].map((member) => ({ ...base, member, transaction_date: "2026-01-05" })),
+      },
+      isLoading: false,
+    });
+    const row = { member: "Alice", trades: 40, days: 20, score: 64.6, verdict: "better", ticker_trades: 1, ticker_score: 80 };
+    usePatternsTiming.mockReturnValue({ data: { rows: [row] } });
+    const user = userEvent.setup();
+    renderTickers();
+    expect(await screen.findByTestId("tickers-who-traded-timing")).toHaveTextContent("65");
+    expect(screen.queryByTestId("price-members-summary")).toBeNull();
+    await user.click(screen.getByTestId("price-members-select"));
+    await user.click(await screen.findByText("Alice (1)"));
+    const summary = await screen.findByTestId("price-members-summary");
+    expect(summary).toHaveTextContent("Timing 65/100 over all stocks (better than chance, 40 trades)");
+    expect(summary).toHaveTextContent("80/100 on AAPL (1 trade)");
+    expect(within(summary).getByRole("link")).toHaveAttribute("href", "/members?member=Alice");
   });
 
   it("cycles tickers with prev/next arrows", async () => {

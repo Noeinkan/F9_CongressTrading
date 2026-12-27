@@ -135,6 +135,10 @@ def extract_local_zip_files() -> None:
             continue
         dest_dir = HOUSE_RAW_DIR / zip_path.stem
         if is_house_fd_bulk_zip_path(zip_path):
+            # A copy left by hand in data/raw/ must not undo the catalogue the
+            # refresh has just downloaded into data/raw/house/.
+            if zip_path.parent == RAW_DIR and (HOUSE_RAW_DIR / zip_path.name).exists():
+                continue
             if house_fd_bulk_zip_needs_extract(zip_path, dest_dir):
                 extract_house_fd_bulk_zip(zip_path, dest_dir)
         else:

@@ -21,6 +21,7 @@ import { RankBars } from "@/components/RankBars";
 import { SectionIntro } from "@/components/SectionIntro";
 import { SectorHeatmapChart } from "@/components/SectorHeatmapChart";
 import { TickerLink } from "@/components/TickerLink";
+import { TimingRanking } from "@/components/TimingRanking";
 import { COPY } from "@/copy";
 import { formatDate, formatNumber } from "@/utils/format";
 
@@ -317,6 +318,8 @@ export function Patterns() {
               </Text>
             ) : null}
           </ChartCard>
+
+          <TimingRanking periodParams={periodParams} />
 
           <BehaviourPatterns periodParams={periodParams} windowDays={windowDays} />
 

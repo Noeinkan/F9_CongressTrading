@@ -96,3 +96,33 @@ def test_extract_house_fd_bulk_zip_force_replaces_content(tmp_path: Path) -> Non
     extract_house_fd_bulk_zip(zip_path, dest_dir)
     # Senza force: zipfile.extractall dovrebbe comunque sovrascrivere.
     assert (dest_dir / "2026FD.txt").read_bytes() == b"BBBBBBBBBBBBBBBB"
+
+
+def test_old_zip_in_raw_never_undoes_the_downloaded_catalogue(tmp_path: Path, monkeypatch) -> None:
+    from src import house_ptr_download as hpd
+
+    house = tmp_path / "house"
+    house.mkdir()
+    monkeypatch.setattr(hpd, "RAW_DIR", tmp_path)
+    monkeypatch.setattr(hpd, "HOUSE_RAW_DIR", house)
+    _make_zip(tmp_path / "2026FD.zip", {"2026FD.txt": b"old"})
+    _make_zip(tmp_path / "2025FD.zip", {"2025FD.txt": b"only copy"})
+    _make_zip(house / "2026FD.zip", {"2026FD.txt": b"new and longer"})
+
+    hpd.extract_local_zip_files()
+
+    assert (house / "2026FD" / "2026FD.txt").read_bytes() == b"new and longer"
+    assert (house / "2025FD" / "2025FD.txt").read_bytes() == b"only copy"
+
+
+def test_a_symbol_the_console_cannot_write_does_not_stop_a_run(monkeypatch) -> None:
+    import io
+    import sys
+
+    from src.utils import make_console_safe
+
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    make_console_safe()
+    print("\u2717 one bad PDF", flush=True)
+    assert raw.getvalue().strip() == b"? one bad PDF"

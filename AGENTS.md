@@ -198,6 +198,7 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 
 | `_home_analytics.py`, `_patterns_analytics.py`, `_tickers_analytics.py` | Page analytics |
 | `_behaviour_baseline.py`, `_behaviour_timing.py`, `_behaviour_backtest.py`, `_behaviour_analytics.py` | Behaviour vs own 12-month history, shared timing, point-in-time backtest (`/api/patterns/behaviour*`) |
+| `_timing_skill.py` | Timing score: buy low / sell high per politician (`/api/patterns/timing`) |
 
 | `_executive_analytics.py` | Executive (OGE) page analytics |
 | `_senate_analytics.py` | Senate page analytics (timeliness, filings list, coverage); overview figures reuse `home_summary` |

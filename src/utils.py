@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import sys
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -171,6 +172,18 @@ def is_non_equity_asset(ticker: str | None, asset_name_raw: str | None = "") -> 
     if not text.strip():
         return False
     return any(p.search(text) for p in _NON_EQUITY_ASSET_PATTERNS)
+
+
+def make_console_safe() -> None:
+    """Print any character, whatever the console's encoding.
+
+    With its output sent to a file, Windows Python writes cp1252, and one "✗" in
+    a log line used to stop a whole ingest. Unknown characters now become "?".
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="replace")
 
 
 def ensure_dirs(paths: Iterable[Path]) -> None:

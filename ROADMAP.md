@@ -39,6 +39,7 @@ which keep the detail. What changed when: [CHANGELOG.md](CHANGELOG.md).
 - [ ] 3.11 Behaviour: very unusual trades as a fifth Telegram event kind <!-- size: S; blocked: a few weeks of nightly files first -->
 - [ ] 3.12 Behaviour: real portfolio context from annual-report asset schedules <!-- size: L -->
 - [ ] 3.13 Behaviour: false-discovery-rate adjustment on shared-timing clusters <!-- size: S -->
+- [x] 3.14 Timing score: who buys low and sells high, ranked on Patterns and shown on Tickers <!-- size: M; done: 2026-12-26 -->
 
 ## 4. Alerts and integrations <!-- due: 2026-12-06 -->
 

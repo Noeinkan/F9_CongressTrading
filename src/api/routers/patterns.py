@@ -30,6 +30,7 @@ from .._patterns_analytics import (
     summarize_committee_relevance,
     volume_anomalies,
 )
+from .._timing_skill import timing_payload
 from ..query import Slice, get_slice
 from ..security import require_auth
 from ..serialize import iso_date, records
@@ -335,6 +336,18 @@ def behaviour_backtest(
         "ready": s.ready,
         **backtest_payload(frame, thresholds, start=start_ts, end=end_ts, horizon_days=horizon_days),
     }
+
+
+@router.get("/timing")
+def timing(
+    s: Slice = Depends(get_slice),
+    ticker: str | None = Query(None, max_length=20, description="Only people who traded this ticker."),
+    _user: str = Depends(require_auth),
+) -> dict[str, Any]:
+    """How well each politician's trades hit local lows (buys) and highs (sales)."""
+    frame = s.transactions if s.ready else s.transactions.iloc[:0]
+    symbol = (ticker or "").strip().upper() or None
+    return {"ready": s.ready, **timing_payload(frame, allowed_index=s.filtered.index, ticker=symbol)}
 
 
 @router.get("/committee_relevant")

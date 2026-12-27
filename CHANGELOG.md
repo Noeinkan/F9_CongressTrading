@@ -8,17 +8,28 @@ version numbers: each section is dated by its last change. Entries before
 ## 2026-12-26
 
 ### Changed
+- **Tickers: price and members in one chart** ("Price & member trades"). One line per member sits under
+  the price on the same dates, with one slider and one pointer for both. Click a name or marker, or use
+  the menu, to see that person alone. A click there no longer opens the profile: use "Open profile".
 - **Price & trade overlay** (Tickers and Home) opens on the selected period, with a slider for the
   rest, and fits its price axis to the prices in view. Buys point up and sales down, sized by amount;
   same-day trades share one counted marker; a circle marks the day a trade was made public. Hovering
   any day shows the close and each trade's member, owner, amount, dates and return.
 
 ### Fixed
+- An old yearly House zip left in `data/raw/` overwrote the catalogue Refresh had just downloaded, so new
+  House filings were never found while the refresh reported success.
+- On Windows, with the output sent to a file, one unreadable PDF stopped the whole House load.
+- House filings of several hundred pages were cut off after 20 seconds and never loaded. The limit is now
+  180 seconds.
 - The chart placed a trade made on a closed-market day at the previous close; it now uses the next
   session, like the Trade history table. Trades older than the stored prices are no longer drawn at
   the first price: a note counts them.
 
 ### Added
+- **"Who picks good moments"** on Patterns: a 0-100 score for buying low and selling high (50 = random
+  days), ranked, with the move against the S&P 500 beside it. The score also shows on Tickers, in
+  "Who traded this ticker" and next to an isolated member. `GET /api/patterns/timing`.
 - **"Owner" column** in Raw Data and in the Trade history table on Tickers: Self, Spouse, Dependent
   or Joint, as written in the filing. "Not stated" means the filing left the owner box empty.
 

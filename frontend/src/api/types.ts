@@ -572,6 +572,38 @@ export type BehaviourBacktestGroup = {
   went_their_way_pct: number | null;
 };
 
+export type TimingVerdict = "better" | "worse" | "unclear" | "too_few";
+
+export type TimingRow = {
+  member: string;
+  chamber: string;
+  party: string;
+  /** Trades with a score; the newest ones still wait for their prices. */
+  trades: number;
+  days: number;
+  /** 0-100, 50 = a random day. */
+  score: number | null;
+  buy_score: number | null;
+  sell_score: number | null;
+  /** Average move against the S&P 500, signed by direction, in percent. */
+  edge_pct: number | null;
+  verdict: TimingVerdict;
+  /** Only when one ticker was asked for. */
+  ticker_trades?: number;
+  ticker_score?: number | null;
+};
+
+export type TimingResponse = {
+  ready: boolean;
+  window_days: number;
+  horizon_days: number;
+  min_trades: number;
+  min_days: number;
+  members_checked: number;
+  rows: TimingRow[];
+  note: string;
+};
+
 export type BehaviourBacktestResponse = {
   ready: boolean;
   start: string;

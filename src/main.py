@@ -346,7 +346,9 @@ def main() -> None:
     from .ingest_house import ingest_house
     from .ingest_oge import ingest_oge
     from .ingest_senate import ingest_senate
+    from .utils import make_console_safe
 
+    make_console_safe()
     parser = build_parser()
     args = parser.parse_args()
 

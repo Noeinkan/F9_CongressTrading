@@ -88,6 +88,7 @@ the dashboard describe a trade identically.
 | `_behaviour_timing.py` | Shared-timing clusters vs the stock's usual overlap (never called coordination) |
 | `_behaviour_backtest.py` | Post-disclosure price moves, flagged vs ordinary |
 | `_behaviour_analytics.py` | Facade + memo shared by page, nightly export and backtest |
+| `_timing_skill.py` | Timing score per politician: price rank ±45 days around each trade, verdict against chance, move vs SPY |
 | `_signed_amounts.py` | Column-wise signed notional / floor / ceiling (fast path of the per-row rules) |
 | `_share_class.py` | `ticker_key`, `ticker_mask`: `BRK.B` and `BRK-B` are the same ticker |
 | `_tickers_analytics.py` | Ticker leaderboard, profile, price overlay |
@@ -183,6 +184,8 @@ the dashboard describe a trade identically.
 | `ScannedMark.tsx` | "Scanned" mark on trades read from a paper filing (shown by `DirectionBadge`) |
 | `ScanHolds.tsx` | Review card: confirm or discard doubtful scanned rows |
 | `BehaviourPatterns.tsx` | Patterns cards: unusual for the politician, same stock same time, backtest |
+| `PriceMembersPanel.tsx` | Tickers: price and member lanes on one time axis, member isolation (`charts/priceMembers.ts`) |
+| `TimingRanking.tsx`, `TimingScore.tsx` | Timing ranking on Patterns; score badge on Tickers |
 | `PillStrip.tsx` | Horizontal filter/selection pills |
 | `AmountRangeFilter.tsx` | Amount low/high filter control |
 | `FilterContext.tsx` | Shared period/lookback slice for pages |

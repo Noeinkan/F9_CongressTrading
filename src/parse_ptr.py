@@ -25,7 +25,9 @@ OWNER_CODE_MAP = {
     "SC": "self",
     "SF": "self",
 }
-PTR_PARSE_TIMEOUT_SECONDS = 20
+# Filing 20035402 has 334 pages and 2,881 trades and takes about 22 s: at 20 s it was
+# never read, on any run. Same allowance as the OGE reader.
+PTR_PARSE_TIMEOUT_SECONDS = 180
 
 
 def _clean_cell(value: str | None) -> str:

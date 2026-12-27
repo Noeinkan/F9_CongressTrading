@@ -31,7 +31,7 @@ const CLOSE_SERIES = "Close";
 const TOOLTIP_ROWS = 6;
 
 /** Sales are a drawn shape, not a rotated one: the legend ignores rotation. */
-const MARKER_SHAPE = {
+export const MARKER_SHAPE = {
   buy: "triangle",
   sell: "path://M0,0L10,0L5,10Z",
   other: "diamond",
@@ -39,7 +39,7 @@ const MARKER_SHAPE = {
 
 type Marker = { value: [string, number, number]; count: number };
 
-function typeLabel(t: PriceTrade): string {
+export function typeLabel(t: PriceTrade): string {
   return t.transaction_type_label ?? t.txn_type_label ?? "Unknown";
 }
 

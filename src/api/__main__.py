@@ -14,6 +14,9 @@ DEFAULT_API_PORT = 9001
 def main() -> None:
     import uvicorn
 
+    from ..utils import make_console_safe
+
+    make_console_safe()
     host = (os.getenv("API_SERVER_ADDRESS") or "127.0.0.1").strip() or "127.0.0.1"
     port_raw = (os.getenv("API_SERVER_PORT") or str(DEFAULT_API_PORT)).strip()
     port = int(port_raw) if port_raw.isdigit() else DEFAULT_API_PORT

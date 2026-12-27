@@ -18,6 +18,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { usePatternsTiming } from "@/api/patterns";
 import {
   useTickerCumulativeExposure,
   useTickerMemberTimeline,
@@ -34,10 +35,10 @@ import { useFilters } from "@/components/FilterContext";
 import { KpiTile } from "@/components/KpiTile";
 import { MemberLink } from "@/components/MemberLink";
 import { PageState } from "@/components/PageState";
-import { PillStrip } from "@/components/PillStrip";
-import { PriceOverlayChart } from "@/components/PriceOverlayChart";
+import { PriceMembersPanel } from "@/components/PriceMembersPanel";
 import { SectionIntro } from "@/components/SectionIntro";
 import { TickerTimeline } from "@/components/TickerTimeline";
+import { TimingScore } from "@/components/TimingScore";
 import { COPY } from "@/copy";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import {
@@ -126,7 +127,16 @@ export function Tickers() {
 
   const profile = useTickerProfile(tickerForView || null, periodParams);
   const priceOverlay = useTickerPriceOverlay(tickerForView || null, periodParams);
-  const memberTimeline = useTickerMemberTimeline(tickerForView || null, periodParams);
+  const hasPrices = Boolean(priceOverlay.data?.ready && priceOverlay.data.bars.length > 0);
+  // Without prices the member lines are still worth showing on their own.
+  const memberTimeline = useTickerMemberTimeline(
+    priceOverlay.isLoading || hasPrices ? null : tickerForView || null,
+    periodParams,
+  );
+  const timing = usePatternsTiming(
+    { ...periodParams, ticker: tickerForView },
+    tickerForView.length > 0,
+  );
   const cumulative = useTickerCumulativeExposure(tickerForView || null, periodParams);
 
   // Deep-link (`?ticker=`) should paint immediately; only block on the list
@@ -201,14 +211,10 @@ export function Tickers() {
     if (next) setSelectedTicker(next);
   };
 
-  const timelineTypes = useMemo(() => {
-    const labels = new Set(
-      (memberTimeline.data?.rows ?? []).map(
-        (r) => r.txn_type_label ?? r.transaction_type_label ?? "Unknown",
-      ),
-    );
-    return [...labels];
-  }, [memberTimeline.data?.rows]);
+  const timingByMember = useMemo(
+    () => new Map((timing.data?.rows ?? []).map((r) => [r.member, r])),
+    [timing.data?.rows],
+  );
 
   const kpis = profile.data?.kpis;
   const issuer = profile.data?.issuer;
@@ -417,11 +423,12 @@ export function Tickers() {
             ) : null}
 
             <ChartCard collapsible title={COPY.tickers.whoTraded} testId="tickers-members-table">
-              <CardTable minWidth={900} phoneSpans={[12, 2, 2, 2, 2, 4, 4, 4, 4]}>
+              <CardTable minWidth={900} phoneSpans={[8, 4, 2, 2, 2, 2, 4, 4, 4, 4]}>
                 <Table striped data-testid="tickers-who-traded">
                   <Table.Thead>
                     <Table.Tr>
                       <Table.Th>Member</Table.Th>
+                      <Table.Th>Timing</Table.Th>
                       <Table.Th>Buys</Table.Th>
                       <Table.Th>Sells</Table.Th>
                       <Table.Th>Calls</Table.Th>
@@ -442,6 +449,9 @@ export function Tickers() {
                         <Table.Tr key={row.member}>
                           <Table.Td>
                             <MemberLink name={row.member} />
+                          </Table.Td>
+                          <Table.Td data-testid="tickers-who-traded-timing">
+                            <TimingScore row={timingByMember.get(row.member)} />
                           </Table.Td>
                           <Table.Td
                             c="teal"
@@ -590,38 +600,31 @@ export function Tickers() {
               )}
             </ChartCard>
 
-            <ChartCard collapsible title={COPY.tickers.priceOverlay} testId="tickers-price-overlay">
-              {priceOverlay.data?.ready && priceOverlay.data.bars.length > 0 ? (
-                <PriceOverlayChart
+            <ChartCard collapsible title={COPY.tickers.priceMembers} testId="tickers-price-overlay">
+              {hasPrices && priceOverlay.data ? (
+                <PriceMembersPanel
+                  // A new ticker or period starts from no selection and its own dates.
+                  key={`${tickerForView}:${lookback ?? "all"}`}
+                  ticker={tickerForView}
                   bars={priceOverlay.data.bars}
                   trades={priceOverlay.data.trades}
                   lookback={lookback}
+                  timing={timingByMember}
                 />
+              ) : priceOverlay.isLoading ? (
+                <Text c="dimmed">Loading prices…</Text>
               ) : (
-                <Text c="dimmed" data-testid="tickers-no-polygon">
-                  {COPY.tickers.noPolygon}
-                </Text>
+                <>
+                  <Text c="dimmed" data-testid="tickers-no-polygon">
+                    {COPY.tickers.noPolygon}
+                  </Text>
+                  <TickerTimeline
+                    rows={memberTimeline.data?.rows ?? []}
+                    yOrder={memberTimeline.data?.members}
+                    testId="tickers-timeline-chart"
+                  />
+                </>
               )}
-            </ChartCard>
-
-            <ChartCard collapsible title={COPY.tickers.memberTimeline} testId="tickers-member-timeline">
-              {timelineTypes.length ? (
-                <PillStrip
-                  testId="tickers-timeline-pills"
-                  items={timelineTypes.map((label) => ({
-                    label,
-                    count: (memberTimeline.data?.rows ?? []).filter(
-                      (r) => (r.txn_type_label ?? r.transaction_type_label) === label,
-                    ).length,
-                    color: "orange",
-                  }))}
-                />
-              ) : null}
-              <TickerTimeline
-                rows={memberTimeline.data?.rows ?? []}
-                yOrder={memberTimeline.data?.members}
-                testId="tickers-timeline-chart"
-              />
             </ChartCard>
 
             <ChartCard collapsible title={COPY.tickers.cumulativeExposure} testId="tickers-cumulative">
