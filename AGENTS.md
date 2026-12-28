@@ -1,5 +1,10 @@
 # Agent instructions — Congress Trading
 
+> **Finance workspace.** For planning, prioritisation and decision analysis, read
+> the shared [workspace mandate](../F2_SearchForAlpha_lab/docs/mandato.md) when available.
+> Weigh financial, geographic, professional and time freedom alongside quality of life today.
+> Challenge assumptions and flag poor uses of time or capital. Keep personal details out of Git.
+
 
 
 > **Migration complete:** the Streamlit dashboard has been replaced by a FastAPI JSON API (`src/api/`) + React frontend (`frontend/`). See **CLAUDE.md** for architecture and **PROJECT_INDEX.md** for the file map. This file remains authoritative for the Python data layer.
@@ -268,6 +273,8 @@ SQLite holds normalized tracker tables: `members`, `filings`, `transactions`, `i
 ## When editing code
 
 
+
+- When a task found something out (a result, a wrong assumption, a trap in the data), add a dated entry to [docs/diary.md](docs/diary.md) before reporting it done, failures included. Read it before investigating something that may already be answered. This repository is public: no personal data there.
 
 - Prefer **small, targeted changes**; avoid unrelated refactors.
 

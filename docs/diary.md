@@ -1,0 +1,75 @@
+# Diary
+
+What we have found out with this project: results, wrong assumptions, traps in the data. What was built is in the
+[CHANGELOG](../CHANGELOG.md). The index of all the projects' diaries is `docs/diary.md` in SearchForAlpha Lab (F2).
+
+**Adding an entry:** at the end of any task that found something out, failures included. Newest at the bottom: date,
+what was found with its figures, and a **So:** line. If it asks "does this pay?", it also gets a row in F2's
+`docs/research/research-log.md`. This repository is public: no personal data, no credentials.
+
+## What we know today (27 Dec 2026)
+
+- **Copying politicians has not paid**, not even the ones with the best record.
+- **Much of the gain is over before anyone outside can act**: half of the trades are disclosed 28 days or more after they are made.
+- **Buying near the lows is not the same as earning more.** Some members time their trades well and still trail the market.
+- **Silence is the main risk in the data.** Sources stopped, or files were skipped, while the run reported success.
+
+## Entries
+
+### 26 Oct 2026: the Senate site refuses our connections
+`efdsearch.senate.gov` answers "Access Denied" to the server and to Italian connections. The replacement, Financial
+Modeling Prep, gives only the newest 25 rows for free. **So:** it is read every 30 minutes, and a read with 25 new rows
+raises a warning. A copy that has been off for weeks cannot recover the gap from there: take the files from the server.
+
+### 3 Dec 2026: unusual trades are not a signal
+963 trades that were odd for that person, over 2 years, measured for 30 days from the first session after disclosure.
+Median move: ordinary trades −0.1%, flagged trades −1.7%, trades against the person's usual direction −2.8%, stocks
+traded by several members together −0.2% to −0.3%. **So:** useful as context, not to copy
+([PATTERNS_ROADMAP.md](../PATTERNS_ROADMAP.md)).
+
+### 12 Dec 2026: a bank's note is not the bank's share
+Structured notes carried the issuing bank's ticker and counted as purchases of its shares. **So:** notes, bonds and
+government securities lose the ticker and leave the statistics.
+
+### 13 Dec 2026: about one House filing in eight showed no trades
+471 of 3,525 on the live site. Of the 206 such filings on the PC, 204 were scanned paper with no readable text.
+**So:** they are now read on our own machines, marked "Scanned", and doubtful rows wait on the Review page.
+
+### 14 Dec 2026: the best politicians of the past are not the best of the future
+Each month from May 2023 to July 2026, members were ranked on what was public that day and their next month's
+disclosures were copied for 21 sessions. Against SPY, before costs: everyone +0.1%, top 5 −0.9%, top 10 −0.7%, bottom
+10 +0.3%. The link between past and next results was 0.02, which is none. Holding 63 sessions made the top 10 worse
+(−2.8%). The top 10 had only 97 disclosures, so a small edge could hide. **So:** the ranking was removed from the
+daily digest.
+
+### 14 Dec 2026: prices had stopped in August and nothing said so
+No job refreshed them after 3 August, so newer trades had no return. **So:** they refresh every night, and the night
+fails if fewer than half of the tickers have a recent price.
+
+### 26 Dec 2026: good timing is a habit, but it does not beat the market
+Score from 0 to 100 for buying low and selling high within 45 days either side; 50 is a random day. Over 3 years, on
+prices up to August, 35 members could be ranked and only 4 were clearly better than chance. The score tends to repeat
+for the same person (correlation about 0.7). Their result against the S&P 500 does not (about 0): the second best on
+timing, at 65, trailed it by 2.1% after 90 days. **So:** the score looks back and is not a signal.
+
+### 26 Dec 2026: "refresh succeeded" with eight months missing
+An old zip in `data/raw/` overwrote the new House catalogue: 31 trade filings instead of 536. A 20-second limit also
+skipped very long PDFs, one of them with 2,881 trades. After the repair the local copy went from 21,414 to 30,847
+trades. The server did not have the zip fault, but it was still missing the long PDF. **So:** compare the newest filing
+date with today before trusting a refresh.
+
+### 26 Dec 2026: errors that are in the filings or still open
+- More than half of the House trades in the local copy leave the owner box empty. The page says "Not stated", never "Self".
+- One trade is dated February 2028, probably a typing error in the filing. It was left as filed.
+- One member appears under two spellings, so has two separate scores. Not fixed.
+
+### 27 Dec 2026: six more ways of copying Congress
+Fixed before seeing any return: every purchase, large ones, stocks bought by 3 or more members, purchases disclosed
+quickly, repeated purchases, and stocks that several members sold. The clock starts at disclosure, and costs are included.
+The five ways of buying made 0.28% to 0.39% a month less than the S&P 500, and were behind even before costs. Avoiding
+what members sold made no difference (-0.04% a month). Random shares from the same disclosures did about the same.
+**So:** No, in line with the test of 17 Dec. An edge smaller than about 1% a month could still go unseen. Rules in F2's
+`scripts/lab/copy_trades.py`, full figures in F2's research log.
+**Corrected on 28 Dec 2026:** costs are included in the five ways of buying only. Avoiding a stock buys nothing, so that
+one has no costs, and its sign is turned round: −0.04% means the stocks members sold did 0.04% a month *better* than the
+S&P 500. The answer does not change.

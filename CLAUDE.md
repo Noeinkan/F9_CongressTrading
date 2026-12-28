@@ -8,6 +8,7 @@ Detailed docs already exist — **don't duplicate, just open them when needed**:
 - **PROJECT_INDEX.md** — file-by-file index of `src/` (read on demand instead of globbing/grepping).
 - **PATTERNS_ROADMAP.md** — pattern-detection features, shipped and planned.
 - **ROADMAP.md** — shipped vs open work across the whole app · **CHANGELOG.md** — what changed when.
+- **docs/diary.md** — what we found out. When a task found something out (a result, a wrong assumption, a trap in the data), add a dated entry to [docs/diary.md](docs/diary.md) before reporting it done, failures included. Read it before investigating something that may already be answered. This repository is public: no personal data there.
 
 ## What this project is
 
