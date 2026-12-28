@@ -125,6 +125,7 @@ _OPTION_WORD_FALSE_FRIENDS = re.compile(
     re.IGNORECASE,
 )
 
+_OPTION_FORM_CODE = re.compile(r"\[OP\]")
 _NON_OPTION_ASSET_TYPES = frozenset({"etf", "bond", "mutual_fund", "annuity", "structured_note"})
 _PUT_WORD = re.compile(r"\bputs?\b", re.IGNORECASE)
 _CALL_WORD = re.compile(r"\bcalls?\b", re.IGNORECASE)
@@ -152,6 +153,10 @@ def classify_option_side(row: pd.Series) -> str:
         str(row.get(col, "") or "")
         for col in ("asset_name_raw", "asset_name_normalized", "issuer_name")
     )
+    # The House form marks an option with the code [OP] after the share's own name
+    # ("NVIDIA Corporation - Common Stock (NVDA) [OP]"), so the code is read first.
+    if _OPTION_FORM_CODE.search(names):
+        return "Put" if _PUT_WORD.search(names) else "Call" if _CALL_WORD.search(names) else "Option"
     if _OPTION_WORD_FALSE_FRIENDS.search(names) or looks_like_debt_security(names):
         return "Stock"
     text = f"{asset_type} {names}"

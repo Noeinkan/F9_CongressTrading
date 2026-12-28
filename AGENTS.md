@@ -1,7 +1,7 @@
 # Agent instructions — Congress Trading
 
 > **Finance workspace.** For planning, prioritisation and decision analysis, read
-> the shared [workspace mandate](../F2_SearchForAlpha_lab/docs/mandato.md) when available.
+> the shared [mission](../F0_FinancialFreedom/MISSION.md) and [working rules](../F0_FinancialFreedom/AGENTS.md) when available.
 > Weigh financial, geographic, professional and time freedom alongside quality of life today.
 > Challenge assumptions and flag poor uses of time or capital. Keep personal details out of Git.
 
@@ -76,7 +76,7 @@ All CLI: **`python -m src.main <command>`** from repo root.
 
 | `re-resolve-tickers` | Re-resolve ticker/issuer on all SQLite transactions without re-parsing PDFs; uses disclosure text + cache/API (`--clear-asset-cache`) |
 
-| `notify-events` | Telegram alert for notable rows ingested since the last run (options, large trades, coordinated clusters, late filings). Silent when nothing qualifies. `--dry-run` previews without sending or writing state. |
+| `notify-events` | Telegram alert for notable rows ingested since the last run (followed people only; with `CONGRESS_NOTIFY_FOLLOW_ONLY=0`, anyone's options, large trades, coordinated clusters, late filings). Silent when nothing qualifies. `--dry-run` previews without sending or writing state. |
 
 | `notify-digest` | Weekly roundup + pipeline-staleness line. Self-gates to `CONGRESS_NOTIFY_DIGEST_WEEKDAY`, so calling it nightly is correct (`--force`, `--dry-run`). |
 
@@ -235,6 +235,8 @@ and the dashboard can never describe the same trade differently.
 | `query.py` | The one query the dashboard lacks: which rows are new (needs `transactions.id`) |
 
 | `events.py` | Detection policy, pure: `option_trade`, `large_trade` (listed stocks/ETFs only — bonds, Treasuries, funds excluded), `cluster`, `late_filing` (days *past* the 45-day deadline). `is_urgent`: a run with only late filings is sent silently |
+
+| `following.py` | Default mode (`CONGRESS_NOTIFY_FOLLOW_ONLY`): alerts only about followed people: names, monthly top 10 by result, clearly good timing |
 
 | `format.py` | Telegram HTML rendering: rows grouped under one heading per member + filing, repeats of one trade folded into a total, per-kind caps, "+N more" |
 

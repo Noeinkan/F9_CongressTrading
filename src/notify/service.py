@@ -19,6 +19,7 @@ from ..db import get_connection, init_db
 from . import state as notify_state
 from .digest import compute_digest_stats, render_digest
 from .events import KIND_CLUSTER, Event, collect_events, is_urgent, recent_filings
+from .following import followed_message, following_note
 from .format import (
     plural,
     render_bootstrap_message,
@@ -182,35 +183,26 @@ def run_event_notifications(
             if old_count
             else ""
         )
-        context_frame = _load_context_frame() if not recent.empty else None
-        events = collect_events(
-            recent,
-            context_frame=context_frame,
-            large_trade_usd=settings.large_trade_usd,
-            option_trade_usd=settings.option_trade_usd,
-            late_filing_days=settings.late_filing_days,
-            cluster_min_members=settings.cluster_min_members,
-            cluster_window_days=settings.cluster_window_days,
-            cluster_is_new=lambda key, members: notify_state.cluster_is_new(
-                conn, key, members
-            ),
-            tagger=_first_position_tagger(conn, max_id),
-        )
-
-        text = render_event_message(
-            events,
-            new_row_count=len(recent),
-            max_events=settings.max_events_per_message,
-            flood_threshold=settings.flood_threshold,
-            links=DashboardLinks(settings.dashboard_url),
-        )
+        tagger = _first_position_tagger(conn, max_id)
+        if settings.follow_only:
+            events, text = followed_message(
+                conn,
+                recent,
+                settings=settings,
+                frame_loader=_load_context_frame,
+                tagger=tagger,
+                save=not dry_run,
+            )
+        else:
+            events, text = _notable_message(conn, recent, settings, tagger)
         if not text:
-            notify_state.set_last_transaction_id(conn, max_id)
-            notify_state.record_event_run(conn)
+            if not dry_run:
+                notify_state.set_last_transaction_id(conn, max_id)
+                notify_state.record_event_run(conn)
             return RunOutcome(
                 status=STATUS_QUIET,
                 message=(
-                    f"{new_count:,} new row(s), none notable{backfill} "
+                    f"{new_count:,} new row(s), nothing to report{backfill} "
                     f"(high-water id → {max_id:,})"
                 ),
             )
@@ -245,6 +237,34 @@ def run_event_notifications(
         )
     finally:
         conn.close()
+
+
+def _notable_message(
+    conn: sqlite3.Connection,
+    recent: pd.DataFrame,
+    settings: NotifySettings,
+    tagger: Callable[[pd.Series], list[str]],
+) -> tuple[list[Event], str]:
+    """Everyone's notable trades: what is sent when ``follow_only`` is off."""
+    events = collect_events(
+        recent,
+        context_frame=_load_context_frame() if not recent.empty else None,
+        large_trade_usd=settings.large_trade_usd,
+        option_trade_usd=settings.option_trade_usd,
+        late_filing_days=settings.late_filing_days,
+        cluster_min_members=settings.cluster_min_members,
+        cluster_window_days=settings.cluster_window_days,
+        cluster_is_new=lambda key, members: notify_state.cluster_is_new(conn, key, members),
+        tagger=tagger,
+    )
+    text = render_event_message(
+        events,
+        new_row_count=len(recent),
+        max_events=settings.max_events_per_message,
+        flood_threshold=settings.flood_threshold,
+        links=DashboardLinks(settings.dashboard_url),
+    )
+    return events, text
 
 
 def _load_context_frame() -> pd.DataFrame | None:
@@ -351,6 +371,8 @@ def run_weekly_digest(
                     "week and are not counted above.",
                 ),
             )
+        if settings.follow_only:
+            stats = replace(stats, notes=(*stats.notes, following_note(conn, settings)))
         text = render_digest(
             stats,
             stale_threshold_days=settings.stale_ingest_days,

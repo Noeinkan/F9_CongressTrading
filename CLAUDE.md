@@ -10,6 +10,10 @@ Detailed docs already exist — **don't duplicate, just open them when needed**:
 - **ROADMAP.md** — shipped vs open work across the whole app · **CHANGELOG.md** — what changed when.
 - **docs/diary.md** — what we found out. When a task found something out (a result, a wrong assumption, a trap in the data), add a dated entry to [docs/diary.md](docs/diary.md) before reporting it done, failures included. Read it before investigating something that may already be answered. This repository is public: no personal data there.
 
+> **Finance workspace.** For planning, prioritisation and decision analysis, read
+> the shared [mission](../F0_FinancialFreedom/MISSION.md) and [working rules](../F0_FinancialFreedom/AGENTS.md) when available.
+> Keep personal details out of Git.
+
 ## What this project is
 
 Python tracker for U.S. House + Senate financial disclosures: PDFs → SQLite → CSV/dashboard.
@@ -53,7 +57,10 @@ After notifications, `scripts/nightly_ingest.sh` runs `scripts/run_alpha_flow.sh
 ## Notifications (Telegram)
 
 `src/notify/` sends **one message per nightly run**, and nothing when nothing
-qualifies — silence is the signal. Four event kinds: options, large trades
+qualifies — silence is the signal. By default (`CONGRESS_NOTIFY_FOLLOW_ONLY`) it
+covers **only followed people** (`following.py`: a list of names, the top 10 by
+result, clearly good timing; ranking saved once a month in `notification_state`).
+With it off, four event kinds from anyone: options, large trades
 (disclosed *floor* over the threshold), member clusters on one ticker, filings
 past the 45-day STOCK Act deadline. Plus a self-gating weekly digest that also
 reports pipeline staleness.

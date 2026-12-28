@@ -248,7 +248,7 @@ def render_digest(
         notable = stats.option_events + stats.large_events + stats.late_events
         if notable:
             lines.append("")
-            lines.append("🔔 <b>Alerted this week</b>")
+            lines.append("🔔 <b>Notable this week</b>")
             lines.append(
                 escape(
                     f"{stats.large_events} large · {stats.option_events} options · "

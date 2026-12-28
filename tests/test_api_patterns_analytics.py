@@ -121,6 +121,12 @@ def test_classify_option_side_matches_whole_words_only():
     assert _side("SPY Option [OT]", "option") == "Option"
 
 
+def test_classify_option_side_reads_the_house_form_code():
+    """The form names the share and marks the option only with "[OP]"."""
+    assert _side("NVIDIA Corporation - Common Stock (NVDA) [OP]", "equity") == "Option"
+    assert _side("NVIDIA Corporation - Common Stock (NVDA) [ST]", "equity") == "Stock"
+
+
 def test_classify_option_side_ignores_redemption_calls_on_debt():
     """A callable bond's "call" is the issuer's redemption right, not an option."""
     for name in (

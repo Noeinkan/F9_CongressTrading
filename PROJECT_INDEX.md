@@ -59,6 +59,7 @@ the dashboard describe a trade identically.
 | `state.py` | `notification_state` high-water mark + `notification_cluster_log` (lazily created) |
 | `query.py` | "Which rows are new" — the one query the dashboard lacks (needs `transactions.id`) |
 | `events.py` | Detection policy (pure): option / large (listed stocks+ETFs) / cluster / late-filing; `is_urgent` |
+| `following.py` | Default mode: alerts only about followed people. Who is followed (names, monthly ranking from `_timing_skill`), their trades, the message |
 | `format.py` | Telegram HTML rendering: grouped per member+filing, repeats folded, per-kind caps |
 | `links.py` | Dashboard deep links from `CONGRESS_DASHBOARD_URL`, default `https://congress.noeinsolutions.com` when unset or malformed (mirrors `entityLinks.ts`) |
 | `money.py` | Compact chat amounts (`$100K–$250K`, `$500K+`) |

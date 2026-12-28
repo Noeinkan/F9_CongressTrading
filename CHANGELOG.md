@@ -5,6 +5,19 @@ All notable changes to this project are recorded here. The format follows
 version numbers: each section is dated by its last change. Entries before
 2026-11 were rebuilt from the git history on 2026-12-08 and are summarised.
 
+## 2026-12-28
+
+### Changed
+- **Telegram: nightly alerts only about people worth following.** A list of names, the ten best results
+  against the S&P 500 and the people with clearly good timing; each entry says why. Everyone else is
+  in the weekly digest, which now names who is followed. Bonds and funds are left out, and trades
+  older than 90 days are counted, not listed. `CONGRESS_NOTIFY_FOLLOW_ONLY=0` brings the old alerts back.
+
+### Fixed
+- House options, marked only by the code `[OP]`, were read as shares: 81 trades in the local copy.
+  They now count as options in alerts and on Patterns, and no longer enter the timing score.
+- `notify-events --dry-run` marked rows as seen when there was nothing to send.
+
 ## 2026-12-26
 
 ### Changed

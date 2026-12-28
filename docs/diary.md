@@ -73,3 +73,24 @@ what members sold made no difference (-0.04% a month). Random shares from the sa
 **Corrected on 28 Dec 2026:** costs are included in the five ways of buying only. Avoiding a stock buys nothing, so that
 one has no costs, and its sign is turned round: −0.04% means the stocks members sold did 0.04% a month *better* than the
 S&P 500. The answer does not change.
+
+### 28 Dec 2026: a Telegram alert full of trades from 2019
+One House filing (20035402, signed 22 Dec 2026, 334 pages) declares trades from August 2019 to November 2026 in one go.
+All are marked "New", not corrections. The local copy holds 2,881 of them, 2,826 past the 45-day deadline and nearly all
+$1,001 to $15,000. The dates match the PDF, including the one in 2028: the notification date beside it is February 2023.
+The alert behaved as written: its 30-day limit looks at the filing date, not the trade date, and the most
+overdue are listed first, so the oldest lead. The PDF has about 3,000 trades, so roughly 120 (4%) are missing from the local copy;
+cause not found. **So:** a late-filing alert is about compliance, not a trade to act on, and long PDFs need a row count
+against the source.
+
+### 28 Dec 2026: Nancy Pelosi is a real exception, on very few trades
+Asked whether some members are plainly better, starting from her. Her 17 purchases that are a year old, bought at the
+first close after disclosure and held 365 days, beat SPY by about 28 points on average; 71% beat it, median about +9.
+One of them, NVIDIA disclosed on 21 Dec 2023, gives about 18 of those points: without it, about +10. Against the
+Nasdaq-100 fund QQQ, without NVIDIA, +6. Only 8 disclosure dates (t about 1.5), and at least 5 of the 17 are options
+counted as shares. Across everyone the average purchase was about 2 to 3 points *behind* SPY after a year, after
+removing broken prices, and only 7 or 8 of 33 members were ahead. Checked by a second, independent calculation.
+Published work disagrees: one paper finds leaders far ahead after taking the post, another finds members no better than
+the market since 2012. No charge for insider trading against her is known, and prices cannot show it either way. Her term
+ends in January 2027. **So:** Telegram now follows a list of people, as something to look at. Not proven as a rule to copy.
+Our 90-day measure missed her because she holds for longer, and options marked `[OP]` were read as shares (fixed).

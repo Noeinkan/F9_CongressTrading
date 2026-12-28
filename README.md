@@ -122,7 +122,7 @@ Colonne principali dell'export normalizzato:
 - alcuni PDF House con layout o note molto anomale possono ancora richiedere affinamenti puntuali del parser
 - la risoluzione degli asset distingue ora exact match, fuzzy match e manual review, ma resta limitata dalla qualita dei nomi dichiarati nei PDF
 - i fuzzy match vengono esportati con ticker e tenuti in review queue; i manual review restano senza ticker finche non vengono corretti a valle
-- gli alert Telegram coprono quattro casi (opzioni, importi grandi, cluster di membri sullo stesso ticker, filing oltre i 45 giorni): tutto il resto resta visibile solo in dashboard
+- gli alert Telegram notturni coprono solo le persone seguite (vedi sotto); con `CONGRESS_NOTIFY_FOLLOW_ONLY=0` tornano i quattro casi su chiunque (opzioni, importi grandi, cluster di membri sullo stesso ticker, filing oltre i 45 giorni)
 
 ## Notifiche Telegram
 
@@ -177,6 +177,22 @@ un'etichetta sulla riga esistente (`filed 87d late`), non un secondo messaggio.
 6. Il **primo** `notify-events` non invia lo storico: marca le righe gia
    presenti come "viste" e manda un solo messaggio "alerts armed". Dalla notte
    successiva arrivano solo le novita.
+
+### Chi viene seguito
+
+Basta uno di questi tre motivi, e il messaggio dice quale:
+
+- **per nome**: `CONGRESS_NOTIFY_FOLLOW`, oppure la lista `DEFAULT_NAMES` in
+  `src/notify/following.py`;
+- **per risultato**: i 10 che hanno battuto di piu l'S&P 500 nei 90 giorni dopo
+  le loro operazioni;
+- **per tempismo**: chi ha un punteggio chiaramente migliore del caso.
+
+Gli ultimi due si ricalcolano una volta al mese e contano solo chi ha depositato
+qualcosa nell'ultimo anno. Obbligazioni e fondi restano fuori; le operazioni di
+oltre 90 giorni fa sono contate, non elencate. Il digest settimanale riporta i
+nomi seguiti. Nei nostri test i risultati passati non hanno previsto quelli
+successivi (`docs/diary.md`).
 
 ### Come e agganciato al cron
 

@@ -49,12 +49,12 @@ def plural(count: int, singular: str, plural_form: str | None = None) -> str:
     return f"{count:,} {word}"
 
 
-def _today_label(when: object = None) -> str:
+def today_label(when: object = None) -> str:
     ts = pd.Timestamp(when) if when is not None else pd.Timestamp.now()
     return ts.strftime("%d %b %Y")
 
 
-def _joined(parts: list[str]) -> str:
+def joined(parts: list[str]) -> str:
     return " · ".join(p for p in parts if p)
 
 
@@ -103,12 +103,21 @@ def _trade_line(rows: list[Event], links: DashboardLinks) -> str:
         *map(escape, details),
         escape(late),
     ]
-    return "  " + _joined(parts)
+    return "  " + joined(parts)
 
 
-def _render_filing(group: list[Event], links: DashboardLinks) -> list[str]:
-    """One member heading, then each trade from that filing."""
-    first = group[0]
+def render_filing(
+    group: list[Event],
+    links: DashboardLinks,
+    *,
+    head: Event | None = None,
+    max_lines: int = _TRADES_PER_FILING,
+) -> list[str]:
+    """One member heading, then each trade from that filing.
+
+    ``head`` supplies the heading when ``group`` has no trade to list.
+    """
+    first = head or group[0]
     name = anchor(links.member(first.member), first.member_label)
     # Senate rows carry no URL on purpose: efdsearch opens a filing only after
     # the visitor accepts its terms, so a deep link lands on its home page.
@@ -118,13 +127,13 @@ def _render_filing(group: list[Event], links: DashboardLinks) -> list[str]:
     # gets an explicit label next to the PDF.
     member_url = links.member(first.member)
     dashboard = anchor(member_url, "Dashboard") if member_url else ""
-    out = [f"• {_joined([f'<b>{name}</b>', escape(f'filed {first.filed}'), pdf, dashboard])}"]
+    out = [f"• {joined([f'<b>{name}</b>', escape(f'filed {first.filed}'), pdf, dashboard])}"]
 
     lines: dict[tuple[str, str], list[Event]] = {}
     for event in group:
         lines.setdefault((event.action, event.asset), []).append(event)
-    out.extend(_trade_line(rows, links) for rows in list(lines.values())[:_TRADES_PER_FILING])
-    hidden = len(lines) - _TRADES_PER_FILING
+    out.extend(_trade_line(rows, links) for rows in list(lines.values())[:max_lines])
+    hidden = len(lines) - max_lines
     if hidden > 0:
         out.append(escape(f"  … {plural(hidden, 'more line')} on this filing"))
     return out
@@ -153,7 +162,7 @@ def _render_plain(event: Event) -> list[str]:
     return out
 
 
-def _entries(events: list[Event]) -> list[list[Event]]:
+def group_by_filing(events: list[Event]) -> list[list[Event]]:
     """Group a kind's events by filing, strongest group first."""
     groups: dict[str, list[Event]] = {}
     for event in events:
@@ -169,7 +178,7 @@ def _render_entry(group: list[Event], links: DashboardLinks) -> list[str]:
     if first.kind == KIND_CLUSTER:
         return _render_cluster(first, links)
     if first.member_label:
-        return _render_filing(group, links)
+        return render_filing(group, links)
     return _render_plain(first)
 
 
@@ -194,8 +203,8 @@ def render_event_message(
         f"{plural(new_row_count, 'new disclosure row')} · {len(events)} notable"
     )
     header = [
-        f"🏛 <b>Congress trades — {escape(_today_label(when))}</b>",
-        _joined([summary, anchor(links.home(), "dashboard") if links.home() else ""]),
+        f"🏛 <b>Congress trades — {escape(today_label(when))}</b>",
+        joined([summary, anchor(links.home(), "dashboard") if links.home() else ""]),
     ]
     if new_row_count >= flood_threshold:
         header.append(
@@ -206,7 +215,7 @@ def render_event_message(
     shown = 0
     omitted = 0
     for kind in KIND_ORDER:
-        entries = _entries([e for e in events if e.kind == kind])
+        entries = group_by_filing([e for e in events if e.kind == kind])
         if not entries:
             continue
         cap = min(KIND_CAPS.get(kind, max_events), max(0, max_events - shown))
@@ -228,7 +237,7 @@ def render_event_message(
     if omitted:
         body.append("")
         more = escape(f"{plural(omitted, 'further event')} not listed.")
-        body.append(_joined([more, anchor(links.raw(), "Full list") if links.raw() else ""]))
+        body.append(joined([more, anchor(links.raw(), "Full list") if links.raw() else ""]))
 
     return "\n".join(header + body)
 
@@ -263,7 +272,7 @@ def render_notice_message(title: str, detail: str, *, when: object = None) -> st
     return "\n".join(
         [
             f"⚠️ <b>Congress trades — {escape(title.strip())}</b>",
-            escape(_today_label(when)),
+            escape(today_label(when)),
             escape(detail.strip() or "No detail captured."),
         ]
     )
@@ -273,7 +282,7 @@ def render_failure_message(detail: str, *, when: object = None) -> str:
     return "\n".join(
         [
             "🚨 <b>Congress trades — nightly job failed</b>",
-            escape(_today_label(when)),
+            escape(today_label(when)),
             escape(detail.strip() or "No detail captured."),
             escape("Check: journalctl / /var/log/f9-congress-trading/ingest.log"),
         ]

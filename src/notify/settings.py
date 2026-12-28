@@ -62,6 +62,10 @@ def _env_bool(name: str, default: bool) -> bool:
     return default
 
 
+def _env_names(name: str) -> tuple[str, ...]:
+    return tuple(n.strip() for n in (os.getenv(name) or "").split(",") if n.strip())
+
+
 @dataclass(frozen=True)
 class NotifySettings:
     """Everything the notifier reads from the environment."""
@@ -94,6 +98,13 @@ class NotifySettings:
 
     # Rows filed longer ago than this are loaded but never alerted on (0 = off).
     max_filing_age_days: int = 30
+
+    # Nightly alerts only about followed people (following.py); the rest stays
+    # in the weekly digest. Empty names = the built-in list.
+    follow_only: bool = False
+    follow_names: tuple[str, ...] = ()
+    follow_top_n: int = 10
+    follow_max_trade_age_days: int = 90
 
     @property
     def configured(self) -> bool:
@@ -134,4 +145,8 @@ def load_settings() -> NotifySettings:
         # still delivers its alerts late, short enough that a backfill of old
         # filings stays silent.
         max_filing_age_days=_env_int("CONGRESS_NOTIFY_MAX_FILING_AGE_DAYS", 30),
+        follow_only=_env_bool("CONGRESS_NOTIFY_FOLLOW_ONLY", True),
+        follow_names=_env_names("CONGRESS_NOTIFY_FOLLOW"),
+        follow_top_n=_env_int("CONGRESS_NOTIFY_FOLLOW_TOP", 10),
+        follow_max_trade_age_days=_env_int("CONGRESS_NOTIFY_FOLLOW_MAX_TRADE_AGE_DAYS", 90),
     )

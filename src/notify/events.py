@@ -48,6 +48,8 @@ KIND_OPTION = "option_trade"
 KIND_LARGE = "large_trade"
 KIND_CLUSTER = "cluster"
 KIND_LATE = "late_filing"
+# Any trade by a followed person: see following.py, which replaces the four above.
+KIND_FOLLOWED = "followed_trade"
 
 # Display order and per-kind caps. The caps stop one noisy kind from eating the
 # whole message: a filing deadline can land dozens of late disclosures at once.
@@ -67,13 +69,15 @@ KIND_CAPS: dict[str, int] = {
 
 # Kinds that justify a notification sound. A message carrying only late filings
 # is still delivered, silently: worth reading, not worth interrupting for.
-URGENT_KINDS: frozenset[str] = frozenset({KIND_OPTION, KIND_LARGE, KIND_CLUSTER})
+URGENT_KINDS: frozenset[str] = frozenset(
+    {KIND_OPTION, KIND_LARGE, KIND_CLUSTER, KIND_FOLLOWED}
+)
 
 _CHAMBER_PREFIX = {"house": "Rep.", "senate": "Sen."}
 
 # House filings store the name with an "Hon." title already attached, which
-# would otherwise render as "Rep. Hon. Tim Moore".
-_LEADING_TITLE = re.compile(r"^(?:Hon|Honorable|Rep|Sen)\.?\s+", re.IGNORECASE)
+# would otherwise render as "Rep. Hon. Tim Moore". Senate ones may carry "Mr.".
+_LEADING_TITLE = re.compile(r"^(?:(?:Hon|Honorable|Rep|Sen|Mr|Mrs|Ms)\.?\s+)+", re.IGNORECASE)
 
 # Trailing owner/asset codes from the PTR form ("[GS]", "[ST]") — noise in a chat.
 _FORM_CODE = re.compile(r"\s*\[[A-Z]{2}\]\s*$")
@@ -192,6 +196,19 @@ def is_listed_security(row: pd.Series) -> bool:
         return False
     name = _text(row.get("asset_name_raw"))
     return not (is_non_equity_asset(ticker, name) or looks_like_debt_security(name))
+
+
+def is_bond_or_fund(row: pd.Series) -> bool:
+    """Debt or a fund. Unlike ``not is_listed_security``, a share whose ticker
+    was not recognised is not one of these."""
+    ticker = _text(row.get("ticker")).upper()
+    name = _text(row.get("asset_name_raw"))
+    return (
+        _text(row.get("asset_type")).lower() in _NON_LISTED_TYPES
+        or bool(_FUND_TICKER.match(ticker))
+        or is_non_equity_asset(ticker, name)
+        or looks_like_debt_security(name)
+    )
 
 
 def _action_label(row: pd.Series) -> str:
@@ -375,6 +392,25 @@ def detect_option_trades(
         )
         claimed.add(idx)
     return events, claimed
+
+
+def followed_event(
+    row: pd.Series,
+    *,
+    late_after_days: int,
+    tagger: Callable[[pd.Series], list[str]] | None = None,
+) -> Event:
+    """One trade by a followed person, whatever its size. ``row`` is prepared."""
+    side = _text(row.get("option_side"))
+    action = _action_label(row)
+    return _row_event(
+        row,
+        kind=KIND_FOLLOWED,
+        action=action if side in {"", "Stock"} else f"{action} {side.lower()}",
+        sort_value=_amount_floor(row),
+        tags=tagger(row) if tagger else (),
+        late_days=days_past_deadline(row, late_after_days),
+    )
 
 
 def detect_large_trades(
