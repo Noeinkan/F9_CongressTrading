@@ -139,8 +139,9 @@ all 1,694 text filings were read again and nearly all of those trades are printe
 rows, in 2 filings, were surplus and were deleted. The live database now has 48,631 trades.
 The same reading showed the opposite fault: the reader removed equal lines on a page, and all 177 it removed are really printed, one
 per trust or account. It no longer does. **So:** rows that look alike are a repeat only if the PDF prints fewer of them.
-**Still open:** about 230 printed trades, in some 110 filings, are missing from the live database until those filings are read again
-with the new reader. And the wrong tickers.
+After the deploy, the 232 printed trades that were missing, in 103 filings, were added to the live database (48,863 trades), without
+sending alerts. Its 21,287 House trades read from text are now as many as the PDFs print. **Still open:** the wrong tickers, and
+the scanned filings, which this check does not cover.
 
 ### 28 Dec 2026: Gilbert Cisneros's trades show no edge after disclosure
 23 filings from February 2025, each share counted once per filing, from the first close after disclosure, against SPY. Purchases

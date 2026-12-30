@@ -21,7 +21,7 @@ version numbers: each section is dated by its last change. Entries before
   one checked against its PDF, and 20 more in 2 filings.
 - **Equal trades in a House filing were saved as one.** The same share bought twice on one day, for two trusts, is two trades: the
   reader kept one. Every printed line is now kept and numbered, as in the Senate import. Filings already stored are not read again
-  by themselves.
+  by themselves: on the live site the 232 lost trades were added on 30 Dec.
 - The nightly repair of House dates changed the identity of a filing's rows, so a later read stored them all a second time.
 - **House amounts cut at a line break of the PDF.** "$15,001 - $50,000" was stored as "$15,001", so sums were too low. The upper
   figure now comes from the official bands, for new filings and for those already stored (1,963 on the live site).
