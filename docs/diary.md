@@ -177,3 +177,9 @@ company was bought.
 the sales lost, 3% of the purchases. "206 of 210 filings gave trades" had looked like a pass. The site is not touched by this, since it
 only loads filings from 2023. **So:** check a reader by counting the trades printed, not the filings that gave something. The history is
 more than doubled, but without the paper filers. Rules and figures in [disclosure-model-plan.md](disclosure-model-plan.md).
+
+### 30 Dec 2026: of 30,215 old House trades, 15,927 cases are fit for a model
+Cleaning removes trades without a symbol, options, bonds, funds and corrections, and joins the lots of one filing. 87% of what is left
+has a price. **A trap found on the way:** some symbols belong to another company today (B, RBC, CCC), so a price alone proves nothing;
+the company's name must match too. **Still missing:** 2,372 cases without a price, mostly companies that were bought. No return has been
+looked at. Every step in [disclosure-model-plan.md](disclosure-model-plan.md).

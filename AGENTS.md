@@ -161,6 +161,7 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 
 | `parse_ptr.py` | PTR PDF parsing |
 | `parse_ptr_history.py` | House electronic PTRs of 2014-2020, whose PDFs print sales as a small "s". Only for the research archive built by `scripts/house_history_archive.py` (`docs/disclosure-model-plan.md`); the site never loads them |
+| `disclosure_cases.py` | Turns that archive's trades into the cases of the disclosure model, counting every row it drops. Prices: `scripts/house_history_cases.py` (`docs/disclosure-model-plan.md`) |
 
 | `parse_fd.py` | Financial Disclosure PDF parsing |
 

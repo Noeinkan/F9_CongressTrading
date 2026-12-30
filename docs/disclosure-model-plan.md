@@ -27,10 +27,24 @@ Also approved on 30 Dec 2026, before any return:
 11. **Shares with no price** are looked up in the dataset of past S&P 500 members (`sp500-data`, F2's `docs/engine/data-vendors.md`).
     Those still without one are counted and stated with the result, never dropped in silence.
 
-## Still to fix, before the first score
+## Proposed on 30 Dec 2026, waiting for the owner's yes
 
-It needs the owner's yes, because it changes what the result means: the exact inputs, the models and their settings, and so the
-number of tries.
+Nothing is scored before that yes, and nothing below changes after it. The formulas are on the study's page, SearchForAlpha
+`/lab/study/learning-from-congress`.
+
+- **Result to predict**: the share's 60-day return minus the average of the 20 S&P 500 members of that day closest in beta and
+  volatility. The model learns the place of that figure among the month's cases.
+- **14 inputs.** Nine from the disclosures: amount, amount against the person's own habit, delay, first time on this share, the
+  person's cases in the last 12 months, the person's record so far (only cases already 60 days old), others on the same side and on
+  the opposite side in 90 days, shares in the same filing. Five from prices: move already gone, 12-month rise without the last month,
+  last month's rise, beta, volatility. The control model gets the last five.
+- **Two models, never tuned**: a straight line (ridge, penalty 100) and small trees (200 rounds, rate 0.05, depth 3, at least 500 cases
+  a leaf, penalty 1).
+- **Four tries**: each model on purchases and on sales.
+- **Score**: one vote per person per month. The cases above the best third of the previous 12 months' forecasts, 0.40% off for
+  purchases, nothing off for sales (they only say what to avoid).
+- **To pass**: t 3.00, or more if the best of four tries on shuffled results reaches more by chance 1 time in 20; above zero in both
+  periods; and better than the control with t 2.
 
 A limit to state with any result: 2023 is not untouched. Earlier studies here already looked at results from May 2023.
 
@@ -56,13 +70,32 @@ source is public.
 - **The site's own reader is wrong for these years.** Their PDFs print the S of a sale as a small letter, which it skips. It lost 2,447
   trades: 13% of the sales but 3% of the purchases, which would have bent the experiment. `src/parse_ptr_history.py` reads them instead.
   The site only loads filings from 2023, where the two counts already agree.
-- **About 19,600 cases** (person, filing day, symbol, purchase or sale), against 15,811 for 2023-2026: 208 people, 2,731 symbols. Bonds
-  and options that print a symbol are still among them. The ten most active people make 46%.
 - **Paper filings are left out**: 1,967 of 5,248 (37%). None of the 21 sampled has readable text, and the scan reader (1.7) was not
   tried on them. The model will know nothing about people who file on paper.
 
-Still to clean before use: 5,482 trades print no symbol (many are bonds and private companies); 218 are marked "Amended" and 20
-"Deleted", so they repeat or cancel others; 48 are dated after their own filing; options must not count as shares.
+## The cases, 30 Dec 2026
 
-**Prices.** In a sample of 987 disclosed shares, 201 had no price on Yahoo, often because the company was bought (Aetna, Celgene,
-Activision). How many `sp500-data` covers is not checked yet. A symbol that has a price may also belong to another company today.
+`scripts/house_history_cases.py` cleans the trades (`src/disclosure_cases.py`) and finds their prices. It stores prices up to
+31 Dec 2020 only, so the locked years cannot leak in, and it computes no return.
+
+| Step | Removed | Left |
+|---|---|---|
+| Trades read | | 30,215 |
+| No symbol printed (mostly bonds, private companies) | 5,482 | 24,733 |
+| Options | 333 | 24,400 |
+| Bonds, preferred shares and the like under a company's symbol | 172 | 24,228 |
+| Funds | 1,303 | 22,925 |
+| Exchanges | 265 | 22,660 |
+| Corrections and cancellations | 152 | 22,508 |
+| Dated after their own filing | 35 | 22,473 |
+| Same person, filing day, share and side, joined | 4,140 | 18,333 |
+| Funds recognised only by Yahoo | 34 | 18,299 |
+| No price that can be trusted | 2,372 | **15,927** |
+
+- **15,927 cases have a price, 87%**: 7,887 purchases and 8,040 sales, 154 people, 1,715 shares. The ten most active people make 49%.
+- `sp500-data` gives back part of the companies that left the market. Still missing are mostly companies that were bought and energy
+  partnerships.
+- **A symbol can belong to another company today**, so Yahoo's company name is compared with the name in the filing. B, RBC and CCC,
+  among others, count as no price for this reason.
+- Filings after about 30 Oct 2020 have no 60-day result before the locked years, so they teach nothing.
+- The cases of 2024-2026 are still to be prepared with the same reader and cleaning.
