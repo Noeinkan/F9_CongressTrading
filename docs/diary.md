@@ -168,3 +168,12 @@ people change, and two (Fetterman, McCormick) leave the ranking: too few real sh
 because of it. **So:** one rule, `is_share_or_fund`, now decides for both. **Not joined:** James Banks and John Curtis, who
 moved from the House to the Senate.
 
+### 30 Dec 2026: seven more years of House trades can be read, but not all of them
+Asked whether a model has enough data to learn from. The House's indexes list 5,248 trade filings for 2014-2020, which we have never
+loaded. The 3,281 electronic ones are now in a separate archive: 30,215 trades, as many as the PDFs print. The other 1,967 (37%) are
+paper, and none of the 21 sampled has readable text. One disclosed share in five (201 of 987) has no price on Yahoo, often because the
+company was bought.
+**A trap found on the way:** those PDFs print the S of a sale as a small letter, and the site's reader skipped it without a word: 13% of
+the sales lost, 3% of the purchases. "206 of 210 filings gave trades" had looked like a pass. The site is not touched by this, since it
+only loads filings from 2023. **So:** check a reader by counting the trades printed, not the filings that gave something. The history is
+more than doubled, but without the paper filers. Rules and figures in [disclosure-model-plan.md](disclosure-model-plan.md).

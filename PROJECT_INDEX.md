@@ -37,6 +37,7 @@ For CLI commands, data model, and conventions see **AGENTS.md**.
 | `download_senate_efd.py` | Direct eFD download (blocked from the VPS and from Italy since 2026-10-26) |
 | `ingest_oge.py` | OGE Executive (278-T + 278e) ingest pipeline |
 | `parse_ptr.py` | PTR PDF parsing (layout-sensitive) |
+| `parse_ptr_history.py` | House electronic PTRs of 2014-2020, whose PDFs print sales as a small "s". Only for the research archive built by `scripts/house_history_archive.py` (`docs/disclosure-model-plan.md`); the site never loads them |
 | `parse_fd.py` | Financial Disclosure PDF parsing |
 | `parse_oge.py` | OGE 278-T (periodic) + 278e (annual) PDF parsing |
 | `oge_source.py` | Hard-coded OGE filing registry (dataclass + `TRUMP_OGE_FILINGS`) |

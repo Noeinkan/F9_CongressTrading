@@ -61,12 +61,15 @@ which keep the detail. What changed when: [CHANGELOG.md](CHANGELOG.md).
 
 ## 6. AI Signals Report
 
-Plan only, nothing built yet: [SIGNALS_AGENT_PLAN.md](SIGNALS_AGENT_PLAN.md).
+Reduced on 2026-12-30: the December studies found no edge in copying Congress, so there is no long / short score. What is left is a
+short AI-written summary inside the weekly Telegram digest, and one experiment on whether a model can learn from disclosures.
+The first plan, for the parts still valid: [SIGNALS_AGENT_PLAN.md](SIGNALS_AGENT_PLAN.md).
 
-- [ ] 6.1 Signal features (`src/signals/features.py`) with tests <!-- size: M -->
-- [ ] 6.2 Score, brief and the `signals-brief` CLI <!-- size: M -->
-- [ ] 6.3 SPY in the price-cache warm-up <!-- size: S -->
-- [ ] 6.4 Backtest gate, `signals-backtest` CLI and calibration file <!-- size: L -->
+- [ ] 6.1 Facts for the summary (`src/signals/features.py`) with tests: who filed, sectors, what is unusual for that person, price move since; doubtful rows left out <!-- size: M -->
+- [ ] 6.2 The week's facts as one short list (`signals-brief` CLI), with no score and no direction <!-- size: S -->
+- [ ] 6.3 SPY always in the nightly price refresh; today it is there only because some members traded it <!-- size: S -->
+- [ ] 6.4 Experiment: can a model learn from disclosures? Rules and data check in [docs/disclosure-model-plan.md](docs/disclosure-model-plan.md) <!-- size: L -->
 - [ ] 6.5 AI writer: settings, client, prompt, validator (`src/agent/`) <!-- size: M -->
-- [ ] 6.6 `signals-report` CLI and tests <!-- size: M -->
-- [ ] 6.7 Wire the report into the nightly ingest <!-- size: S -->
+- [ ] 6.6 `signals-report` CLI and tests, with a fixed text when the AI does not answer <!-- size: M -->
+- [ ] 6.7 Put the summary in the weekly digest, not in a new message <!-- size: S -->
+- [ ] 6.8 Groups and changes of habit found by a model (who buys the same things, sectors warming up), as content for the summary; describes, does not predict <!-- size: M -->

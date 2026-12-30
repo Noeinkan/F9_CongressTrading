@@ -4,7 +4,9 @@ Goal: every night, after the ingest, send one Telegram report listing the
 handful of tickers worth a look, each with a **long / short / watch** label, a
 confidence level, the evidence behind it, and what to check next.
 
-Status: planned, nothing built yet. Written 2026-10-22.
+Status: nothing built yet. Written 2026-10-22, **reduced on 2026-12-30** (section 6 of [ROADMAP.md](ROADMAP.md)): no score, no
+long / short / watch label, and a summary inside the weekly digest instead of a nightly report. Phases 1 and 2 are replaced by
+[docs/disclosure-model-plan.md](docs/disclosure-model-plan.md); of phase 3, the writer, the validator and the fallback text stand.
 
 ---
 
