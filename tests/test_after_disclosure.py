@@ -64,6 +64,27 @@ def test_repeated_lines_count_once_and_other_assets_do_not_count():
     assert ad.disclosed_shares(_frame(rows), "Ann")["ticker"].tolist() == ["A"]
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "United States Treasury Notes; 4.25%",
+        "DELL INTL LLC/EMC CORP Rate/Coupon: 5.6% Matures: 2033-09-15",
+        "COCA COLA CO NOTE CALL MAKE",
+        "Walt Disney Co. [CS]",
+        "US Treasury [GS]",
+    ],
+)
+def test_a_bond_stored_under_the_company_ticker_is_not_its_share(name):
+    rows = [_share("A", "P", FILED[0], asset_name_raw=name), _share("B", "P", FILED[0], asset_name_raw="Dell Inc [ST]")]
+    assert ad.disclosed_shares(_frame(rows), "Ann")["ticker"].tolist() == ["B"]
+
+
+def test_a_filing_from_before_the_stored_prices_is_not_bought_weeks_later():
+    late = {t: (d[30:], c[30:]) for t, (d, c) in _bars(A=FLAT).items()}
+    week = _payload([_share("A", "P", SESSIONS[2]), _share("A", "P", SESSIONS[40])], late)["rows"][0]["purchases"]
+    assert week["shares"] == 1
+
+
 def test_one_busy_filing_weighs_as_much_as_a_small_one():
     up = [100.0 * 1.001**i for i in range(len(SESSIONS))]
     rows = [_share("FLAT", "P", d) for d in FILED[:6]]

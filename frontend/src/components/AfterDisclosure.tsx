@@ -86,8 +86,11 @@ export function AfterDisclosure({ member }: { member: string }) {
             {data.cost_pct.toFixed(2)}% of trading costs. For sales, plus means the share then did worse than the S&amp;P
             500. Shares filed on the same day are averaged first, so a long filing counts once. &quot;Could be
             luck&quot; means the average is too small for its ups and downs, or is not positive in both halves of their
-            filings. &quot;Stands out&quot; is not a signal to follow: on 30 December 2026, 8 of the 437 results of all
-            politicians stood out, and luck alone gives 7 or 8. Options, bonds and funds are left out.
+            filings. &quot;Stands out&quot; is not a signal to follow:{" "}
+            {data.everyone
+              ? `on ${formatDate(data.everyone.as_of)}, ${formatCount(data.everyone.stand_out)} of the ${formatCount(data.everyone.results)} results of all politicians stood out, and luck alone usually gives between ${data.everyone.luck_low} and ${data.everyone.luck_high}.`
+              : "with hundreds of politicians, some stand out by luck alone."}{" "}
+            Options, bonds and funds are left out.
             {data.tickers_without_prices
               ? ` No prices for ${formatCount(data.tickers_without_prices)} of their tickers, often companies that no longer trade.`
               : ""}

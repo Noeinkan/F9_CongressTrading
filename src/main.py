@@ -222,6 +222,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     export_behaviour.add_argument("--out-dir", type=Path, default=Path("data"))
 
+    sub.add_parser(
+        "export-after-disclosure",
+        help="Count how many politicians stand out after disclosure, against luck, for the Members page",
+    )
+
     export_recent = sub.add_parser(
         "export-recent-trades",
         help="Write data/db/recent_trades.json, the recently filed trades SearchForAlpha's digest reads",
@@ -504,6 +509,10 @@ def main() -> None:
         from .patterns_export import export_behaviour_patterns
 
         print(export_behaviour_patterns(args.out_dir))
+    elif args.command == "export-after-disclosure":
+        from .after_disclosure_export import export_after_disclosure
+
+        print(export_after_disclosure())
     elif args.command == "export-recent-trades":
         from .recent_trades_export import export_recent_trades
 

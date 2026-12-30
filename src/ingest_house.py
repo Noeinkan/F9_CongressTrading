@@ -48,7 +48,7 @@ from .house_ptr_repair import (
     merge_duplicate_house_ptr_filings,
     repair_house_ptr_dates,
 )
-from .member_names import existing_ptr_member_name, rename_doc_number_members
+from .member_names import existing_ptr_member_name, merge_member_spellings, rename_doc_number_members
 from .member_states import backfill_member_states, ptr_member_state_and_party
 from .re_resolve_tickers import re_resolve_all_transaction_tickers
 from .utils import (
@@ -149,10 +149,9 @@ def _process_pdf_batch(
         member_state, member_party = ptr_member_state_and_party(
             conn, full_name=normalize_whitespace(member), chamber="House", doc_id=pdf_path.stem
         )
-        if not header.get("member") and _fd_hint.get("member"):
-            member = existing_ptr_member_name(
-                conn, normalize_whitespace(member), chamber="House", state=member_state
-            )
+        member = existing_ptr_member_name(
+            conn, normalize_whitespace(member), chamber="House", state=member_state
+        )
         member_id = upsert_member(
             conn,
             full_name=normalize_whitespace(member),
@@ -330,6 +329,12 @@ def ingest_house(
         print(
             f"Member state backfilled: {member_states['updated']} updated, "
             f"{member_states['merged']} merged, {member_states['parties']} parties filled."
+        )
+    spellings = merge_member_spellings(conn)
+    if spellings["people"]:
+        print(
+            f"One person under several spellings: {spellings['people']} people, "
+            f"{spellings['spellings']} spellings merged, {spellings['left']} left."
         )
 
     extract_local_zip_files()

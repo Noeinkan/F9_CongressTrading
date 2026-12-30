@@ -796,6 +796,14 @@ export type AfterDisclosureResponse = {
   first_filed: string | null;
   last_filed: string | null;
   tickers_without_prices: number;
+  /** Counted every night over all politicians; null before the first count. */
+  everyone: {
+    as_of: string;
+    results: number;
+    stand_out: number;
+    luck_low: number;
+    luck_high: number;
+  } | null;
   rows: { days: number; purchases: AfterDisclosureResult; sales: AfterDisclosureResult }[];
 };
 

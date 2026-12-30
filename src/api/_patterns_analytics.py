@@ -194,6 +194,30 @@ def classify_option_side(row: pd.Series) -> str:
     return "Stock"
 
 
+#: Wordings :func:`looks_like_debt_security` does not know, all found in real filings.
+_MORE_DEBT = re.compile(r"\btreas\b|\bmatur|\bdue\b|\bmat$", re.IGNORECASE)
+
+
+def is_share_or_fund(row: pd.Series) -> bool:
+    """False for options and for bonds stored under the issuing company's ticker.
+
+    "DELL INTL LLC Rate/Coupon: 5.6% Matures: 2033" is stored as equity in DELL.
+    A name with a fixed rate is not the common share, preferred shares included.
+    A fund may hold bonds and say so in its name, but it has a price of its own.
+    """
+    ticker = str(row.get("ticker") or "").strip()
+    asset_type = str(row.get("asset_type") or "").strip().lower()
+    name = str(row.get("asset_name_raw") or "")
+    if asset_type in ("bond", "structured_note", "annuity"):
+        return False
+    if is_non_equity_asset(ticker, name) or classify_option_side(row) != "Stock":
+        return False
+    if asset_type in ("etf", "mutual_fund"):
+        return True
+    name = name.replace(f"({ticker})", "")  # Grocery Outlet's "(GO)" is not a general obligation bond
+    return not (looks_like_debt_security(name) or _MORE_DEBT.search(name))
+
+
 def add_trade_categories(frame: pd.DataFrame) -> pd.DataFrame:
     out = frame.copy()
     out["option_side"] = out.apply(classify_option_side, axis=1)

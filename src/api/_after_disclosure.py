@@ -19,18 +19,21 @@ which nobody outside could act on, so the two results differ on purpose.
 from __future__ import annotations
 
 import bisect
+import json
 import math
 from collections.abc import Callable
 from datetime import date, timedelta
+from pathlib import Path
 from threading import Lock
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from ..config import DB_DIR
 from ._behaviour_backtest import _GLITCH_DOWN, _GLITCH_UP, Bars, load_closes_bulk
 from ._behaviour_baseline import prepare_trades
-from ._patterns_analytics import classify_option_side
+from ._patterns_analytics import is_share_or_fund
 from .serialize import iso_date
 
 LENGTHS = (7, 30, 60, 90)
@@ -41,12 +44,20 @@ MIN_FILINGS = 6
 #: The study's bar: t of 3 or more, and a positive average in both halves.
 CLEAR_T = 3.0
 
+#: Prices that begin weeks after a filing (the stored ones start in February 2023)
+#: must not count as the first close after it. A long weekend is four days.
+_MAX_CLOSED_DAYS = 5
+#: Tickers read at once, so that everybody's prices never sit in memory together.
+_PRICE_CHUNK = 400
+#: Written every night by ``src/after_disclosure_export.py``.
+EVERYONE_PATH = DB_DIR / "after_disclosure_everyone.json"
+
 CLEAR, LUCK, TOO_FEW = "clear", "could_be_luck", "too_few"
 
 
-def disclosed_shares(frame: pd.DataFrame, member: str) -> pd.DataFrame:
-    """One row per filing, listed share and direction."""
-    own = frame[frame["member"].astype(str) == member] if not frame.empty else frame
+def disclosed_shares(frame: pd.DataFrame, member: str | None = None) -> pd.DataFrame:
+    """One row per filing, listed share and direction; everybody's without ``member``."""
+    own = frame[frame["member"].astype(str) == member] if member is not None and not frame.empty else frame
     trades = prepare_trades(own)
     if trades.empty:
         return pd.DataFrame()
@@ -57,9 +68,9 @@ def disclosed_shares(frame: pd.DataFrame, member: str) -> pd.DataFrame:
         # A trade dated after its own filing is a typing error in one of the two.
         & (trades["known_date"] == pd.to_datetime(trades["filing_date"]).dt.normalize())
     ]
-    # Options coded "[OP]" are stored as equity: selling a put is not selling the share.
-    shares = [classify_option_side(r) == "Stock" for r in trades.to_dict("records")]  # type: ignore[arg-type]
-    return trades[shares].drop_duplicates(["doc_id", "known_date", "ticker", "direction"])
+    # Options coded "[OP]" and some bonds are stored as equity under the company's ticker.
+    shares = [is_share_or_fund(r) for r in trades.to_dict("records")]  # type: ignore[arg-type]
+    return trades[shares].drop_duplicates(["member", "doc_id", "known_date", "ticker", "direction"])
 
 
 def _moves(sessions: list[date], closes: dict[str, dict[date, float]], ticker: str, filed: date) -> list[float]:
@@ -70,6 +81,8 @@ def _moves(sessions: list[date], closes: dict[str, dict[date, float]], ticker: s
     if entry >= len(sessions) or sessions[entry] not in own:
         return out
     start = sessions[entry]
+    if (start - filed).days > _MAX_CLOSED_DAYS:
+        return out
     for k, days in enumerate(LENGTHS):
         exit_ = bisect.bisect_left(sessions, start + timedelta(days=days))
         if exit_ >= len(sessions) or sessions[exit_] not in own:
@@ -79,6 +92,11 @@ def _moves(sessions: list[date], closes: dict[str, dict[date, float]], ticker: s
         if _GLITCH_DOWN < move < _GLITCH_UP:
             out[k] = 100 * (move - (market[end] / market[start] - 1))
     return out
+
+
+def lag_for(days: int) -> int:
+    """Windows longer than the month between filings overlap."""
+    return max(1, round(days / 30))
 
 
 def newey_west_t(values: pd.Series, lag: int) -> float:
@@ -106,7 +124,7 @@ def _result(part: pd.DataFrame, days: int, *, buy: bool) -> dict[str, Any]:
         return out
     half = len(each) // 2
     clear = (
-        newey_west_t(each, max(1, round(days / 30))) >= CLEAR_T
+        newey_west_t(each, lag_for(days)) >= CLEAR_T
         and each.iloc[:half].mean() > 0
         and each.iloc[half:].mean() > 0
     )
@@ -117,23 +135,32 @@ def _result(part: pd.DataFrame, days: int, *, buy: bool) -> dict[str, Any]:
     }
 
 
-def after_disclosure_payload(
-    frame: pd.DataFrame, member: str, *, closes_loader: Callable[[list[str]], Bars] | None = None
-) -> dict[str, Any]:
-    """Purchases and sales of one person, 7 to 90 days after disclosure. Whole history."""
-    shares = disclosed_shares(frame, member)
-    no_price = 0
-    if not shares.empty:
-        bars = (closes_loader or load_closes_bulk)([*shares["ticker"].unique(), BENCHMARK])
+def with_moves(
+    shares: pd.DataFrame, closes_loader: Callable[[list[str]], Bars] | None = None
+) -> tuple[pd.DataFrame, int]:
+    """``shares`` with one column per length, and how many tickers have no price at all."""
+    if shares.empty:
+        return shares, 0
+    done, no_price = [], 0
+    tickers = list(shares["ticker"].unique())
+    for i in range(0, len(tickers), _PRICE_CHUNK):
+        chunk = tickers[i : i + _PRICE_CHUNK]
+        bars = (closes_loader or load_closes_bulk)([*chunk, BENCHMARK])
         closes = {ticker: dict(zip(*series, strict=True)) for ticker, series in bars.items()}
         closes.setdefault(BENCHMARK, {})
         sessions = sorted(closes[BENCHMARK])
+        part = shares[shares["ticker"].isin(chunk)]
         moves = [
             _moves(sessions, closes, ticker, filed.date())
-            for ticker, filed in shares[["ticker", "known_date"]].itertuples(index=False)
+            for ticker, filed in part[["ticker", "known_date"]].itertuples(index=False)
         ]
-        shares = shares.join(pd.DataFrame(moves, columns=list(LENGTHS), index=shares.index))
-        no_price = len(set(shares["ticker"]) - set(closes))
+        done.append(pd.DataFrame(moves, columns=list(LENGTHS), index=part.index))
+        no_price += len(set(chunk) - set(closes))
+    return shares.join(pd.concat(done)), no_price
+
+
+def results(shares: pd.DataFrame) -> list[dict[str, Any]]:
+    """One row per length for one person's shares, purchases and sales apart."""
     rows = []
     for days in LENGTHS:
         row: dict[str, Any] = {"days": days}
@@ -141,6 +168,22 @@ def after_disclosure_payload(
             part = shares[shares["direction"] == direction] if not shares.empty else pd.DataFrame(columns=["known_date", days])
             row[side] = _result(part, days, buy=direction == "buy")
         rows.append(row)
+    return rows
+
+
+def everyone(path: Path | None = None) -> dict[str, Any] | None:
+    """How many results of all politicians stood out, as counted last night."""
+    try:
+        return json.loads((path or EVERYONE_PATH).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def after_disclosure_payload(
+    frame: pd.DataFrame, member: str, *, closes_loader: Callable[[list[str]], Bars] | None = None
+) -> dict[str, Any]:
+    """Purchases and sales of one person, 7 to 90 days after disclosure. Whole history."""
+    shares, no_price = with_moves(disclosed_shares(frame, member), closes_loader)
     return {
         "member": member,
         "cost_pct": ROUND_TRIP_PCT,
@@ -148,7 +191,7 @@ def after_disclosure_payload(
         "first_filed": iso_date(shares["known_date"].min()) if len(shares) else None,
         "last_filed": iso_date(shares["known_date"].max()) if len(shares) else None,
         "tickers_without_prices": no_price,
-        "rows": rows,
+        "rows": results(shares),
     }
 
 

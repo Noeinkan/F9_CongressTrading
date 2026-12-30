@@ -27,10 +27,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ..utils import is_non_equity_asset
 from ._behaviour_backtest import _GLITCH_DOWN, _GLITCH_UP, Bars, load_closes_bulk
 from ._behaviour_baseline import prepare_trades
-from ._patterns_analytics import classify_option_side
+from ._patterns_analytics import is_share_or_fund
 from ._share_class import ticker_mask
 
 WINDOW_DAYS = 45
@@ -125,11 +124,7 @@ def score_decisions(
         return pd.DataFrame()
     trades = trades[trades["ticker"] != ""]
     # Selling a put is not selling the stock: only plain shares and funds count.
-    shares = [
-        not is_non_equity_asset(str(r.get("ticker")), str(r.get("asset_name_raw") or ""))
-        and classify_option_side(r) == "Stock"  # type: ignore[arg-type]
-        for r in trades.to_dict("records")
-    ]
+    shares = [is_share_or_fund(r) for r in trades.to_dict("records")]  # type: ignore[arg-type]
     trades = trades[shares].drop_duplicates(["member", "ticker", "transaction_date", "direction"])
     if trades.empty:
         return pd.DataFrame()

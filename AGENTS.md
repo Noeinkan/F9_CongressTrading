@@ -73,6 +73,7 @@ All CLI: **`python -m src.main <command>`** from repo root.
 | `export-review-csv` | Review queue CSV |
 | `export-behaviour-patterns` | Unusual trades, busy spells and shared-timing clusters vs each politician's 12-month history → `data/behaviour_*.csv` (PATTERNS_ROADMAP.md §3) |
 | `export-recent-trades` | Trades filed in the last 60 days → `data/db/recent_trades.json`, the file SearchForAlpha's digest reads (`recent_trades_export.py`) |
+| `export-after-disclosure` | How many politicians stand out after disclosure, and how many would by luck → `data/db/after_disclosure_everyone.json`, read by the Members card (`after_disclosure_export.py`); keeps the old file if nothing can be judged |
 
 | `re-resolve-tickers` | Re-resolve ticker/issuer on all SQLite transactions without re-parsing PDFs; uses disclosure text + cache/API (`--clear-asset-cache`) |
 
@@ -144,7 +145,7 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 | `house_ptr_copies.py` | One House PTR = one document number: recognises a PDF moved to another path, deletes second copies |
 | `member_parties.py` | congress-legislators map (`data/legislators_parties.json`): name → party/state matcher, `enrich-member-parties` backfill, API party overlay |
 | `member_states.py` | State + party for PTR-created members (PTRs carry no state): from `fd_filings` by `doc_id`, else the legislators map; runs at PTR ingest and as a backfill at the start of `ingest_house` |
-| `member_names.py` | House PTRs whose PDF header has no filer name: name from `fd_filings` by `doc_id` (never the document number); renames legacy doc-number members at the start of `ingest_house` |
+| `member_names.py` | House PTRs whose PDF header has no filer name: name from `fd_filings` by `doc_id` (never the document number); renames legacy doc-number members at the start of `ingest_house`. Also one name per person: `merge_member_spellings` joins two spellings in the same chamber (first + last name, titles ignored) |
 | `nightly_status.py` | Record of the last nightly run (`data/cache/nightly_status.json`), written by the `nightly-status` command, read by `GET /api/admin/nightly-status` |
 | `post_ingest.py` | After an ingest: CSV exports, behaviour patterns (`patterns_export.py`), the trades file for SearchForAlpha (`recent_trades_export.py`), Telegram alerts, digest. Last phase of the sidebar Refresh job (digest on any weekday, skipped if one went out in the last 12 h; `POST /api/admin/send-digest` resends on request); no step can fail the job |
 | `pytest_leftovers.py` | Deletes rows an old test run wrote into the real DB (paths under `pytest-of-*`); run by `ingest-all` only, never inside `ingest_house`, so tests can't delete their own rows |
@@ -207,7 +208,7 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 | `_home_analytics.py`, `_patterns_analytics.py`, `_tickers_analytics.py` | Page analytics |
 | `_behaviour_baseline.py`, `_behaviour_timing.py`, `_behaviour_backtest.py`, `_behaviour_analytics.py` | Behaviour vs own 12-month history, shared timing, point-in-time backtest (`/api/patterns/behaviour*`) |
 | `_followed_people.py` | Followed people and the trades behind their results (`/api/patterns/followed`, `/api/patterns/followed/trades`) |
-| `_after_disclosure.py` | One politician against SPY, 7 to 90 days after each filing (`/api/members/{member}/after_disclosure`). Rules fixed by SearchForAlpha's study: never tune them here |
+| `_after_disclosure.py` | One politician against SPY, 7 to 90 days after each filing (`/api/members/{member}/after_disclosure`). Rules fixed by SearchForAlpha's study: never tune them here. Shares and funds only: `is_share_or_fund` in `_patterns_analytics.py`, shared with the timing score |
 | `_timing_skill.py` | Timing score: buy low / sell high per politician (`/api/patterns/timing`) |
 
 | `_executive_analytics.py` | Executive (OGE) page analytics |

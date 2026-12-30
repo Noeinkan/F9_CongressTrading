@@ -152,8 +152,19 @@ calculation agrees. **So:** a buy-low, sell-high look on one chart is not a sign
 unseen. Rules in F2's `scripts/lab/member_after_disclosure.py`, figures in F2's research log.
 
 ### 30 Dec 2026: the politicians who "stand out" are as many as luck gives
-The Cisneros test is now a card on every member's page. Run on everyone, it gives a figure for 72 of 249 people: 437 results, of
-which 8 pass (t of 3 or more, both halves positive). With random numbers in place of returns and the same number of filings, about
-7.5 pass. Four of the 8 rest on fewer than 12 filing days, where the test is weakest. The random numbers are independent and
-well behaved; real returns are not, so luck may give more. For Cisneros the card differs from the study by up to 0.2 points: same
-trades, but prices for 15 more purchases. **So:** the card never says "good", only "stands out", and it states this count.
+The Cisneros test is now a card on every member's page. Run on everyone, it judges 65 people: 406 results, of which 7 pass (t of
+3 or more, both halves positive). Four ways of imitating luck pass 6 to 8 on average, usually between 3 and 13: random numbers, results
+with their sign flipped by chance, the same dates with other shares, the same shares on other dates. **So:** the card says "stands out",
+never "good", and states this count next to what luck gives (3 to 11 by its own simulation), redone every night.
+**Two faults found by a second reviewer, in the version published on the evening of 30 Dec:** about 90 bonds are stored as the company's share (one politician stood out
+on US Treasury notes alone), and SPY prices start on 27 February 2023, so earlier filings were "bought" weeks late. Both are now left
+out; before that the count was 8 of 437.
+
+### 30 Dec 2026: nine politicians had two names, and bonds were in the timing score
+Titles change between filings ("Hon.", "Mrs."), and each version was stored as another person: 9 people had 10 extra names, so their
+trades were split and judged twice. Joined on first and last name within a chamber, on a copy of the live data: no trade lost.
+The timing score also counted bonds stored under a company's ticker, even some already labelled as bonds. Without them 12 of 56 ranked
+people change, and two (Fetterman, McCormick) leave the ranking: too few real share trades. McCormick was being followed on Telegram
+because of it. **So:** one rule, `is_share_or_fund`, now decides for both. **Not joined:** James Banks and John Curtis, who
+moved from the House to the Senate.
+

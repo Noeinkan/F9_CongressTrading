@@ -19,6 +19,7 @@ const data = {
   first_filed: "2025-02-10",
   last_filed: "2026-12-10",
   tickers_without_prices: 2,
+  everyone: { as_of: "2026-12-30", results: 398, stand_out: 7, luck_low: 3, luck_high: 13 },
   rows: [{ days: 7, purchases: luck, sales: few }],
 };
 
@@ -38,6 +39,15 @@ describe("AfterDisclosure", () => {
     expect(purchases).toHaveTextContent("+1.15%could be luckright on 51% of 640 shares, 21 filing days");
     expect(sales).toHaveTextContent(/^too few filings4 shares, 3 filing days$/);
     expect(screen.getByText(/after 0.40% of trading costs/)).toHaveTextContent("No prices for 2 of their tickers");
+  });
+
+  it("sets what stands out against luck, with last night's count when there is one", () => {
+    const { unmount } = show();
+    expect(screen.getByText(/on 30\/12\/2026, 7 of the 398 results/)).toHaveTextContent("usually gives between 3 and 13.");
+    unmount();
+    useMemberAfterDisclosure.mockReturnValue({ data: { ...data, everyone: null }, isError: false });
+    show();
+    expect(screen.getByText(/some stand out by luck alone/)).toBeInTheDocument();
   });
 
   it("says so when there is nothing to follow or the request fails", () => {

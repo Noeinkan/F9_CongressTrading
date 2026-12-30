@@ -10,6 +10,18 @@ version numbers: each section is dated by its last change. Entries before
 ### Added
 - **Members: "After disclosure".** What a politician bought and sold against the S&P 500, 7, 30, 60 and 90 days after each filing,
   when anyone could act, with trading costs on purchases. Each figure says whether it could be luck. It always uses all their filings.
+  The card also says how many politicians stand out and how many would by luck alone, counted again every night
+  (`export-after-disclosure`).
+
+### Changed
+- **One person, one name.** Nine politicians appeared under two or more spellings ("Hon. Marjorie Taylor Greene", "Mrs. ...") and were
+  judged twice. `ingest-house` now joins them, and new filings go to the name already known. No trade is lost. Links to an old
+  spelling stop working. Someone who moved from the House to the Senate still has one page per chamber.
+
+### Fixed
+- **"After disclosure" counted some bonds as shares,** because they are stored under the company's ticker, and "bought" the filings of
+  early 2023 weeks late, because our S&P 500 prices start on 27 February 2023. Both are now left out.
+- **The same bonds are out of the timing score** on Patterns. Its ranking changes, and so does who the Telegram alerts follow by result.
 
 ## 2026-12-29
 

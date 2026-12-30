@@ -160,6 +160,10 @@ notify_rc=0
     record_status problem --message "Share prices could not be refreshed, so returns may be out of date."
   fi
 
+  # The count on the "After disclosure" card of a member's page, from tonight's prices.
+  echo "--- export-after-disclosure ---"
+  timeout 15m "$PYTHON" -m src.main export-after-disclosure || echo "after disclosure: count failed; the page keeps the last one"
+
   if [ "$notify_rc" -ne 0 ]; then
     record_status problem --message "The data is up to date, but the Telegram message was not delivered."
   fi

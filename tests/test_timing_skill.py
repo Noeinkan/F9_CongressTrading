@@ -61,6 +61,24 @@ def test_options_are_left_out_and_same_day_trades_are_one_decision():
     assert len(out) == 1
 
 
+def test_a_bond_under_the_company_ticker_is_left_out_and_a_bond_fund_is_not():
+    out = _score(
+        [
+            _trade("Ann", "P", 120, asset_name_raw="WAVE INTL LLC Rate/Coupon: 5.6% Matures: 2033-09-15"),
+            _trade("Bob", "P", 120, asset_name_raw="WAVE CO NOTE CALL MAKE"),
+            _trade("Bea", "P", 120, asset_type="bond", asset_name_raw="Wave Inc"),
+            _trade("Cat", "P", 120, asset_type="etf", asset_name_raw="Wave 20+ Year Treasury ETF"),
+        ]
+    )
+    assert out["member"].tolist() == ["Cat"]
+
+
+def test_a_ticker_that_reads_like_a_bond_word_is_still_a_share():
+    row = {"ticker": "GO", "asset_type": "equity", "asset_name_raw": "Grocery Outlet Holding Corp. (GO)"}
+    assert ts.is_share_or_fund(row)
+    assert not ts.is_share_or_fund({**row, "asset_name_raw": "OSHKOSH WIS AREA SCH DIST GO"})
+
+
 def test_edge_is_measured_against_the_market_and_signed():
     # 90 days after a low the wave is at its high: +30% for a buyer, -30% for a seller.
     out = _score([_trade("Ann", "P", 120), _trade("Bob", "S", 120)]).set_index("member")
