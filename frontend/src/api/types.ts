@@ -604,6 +604,63 @@ export type TimingResponse = {
   note: string;
 };
 
+/** Average result against the S&P 500 and how many trades and days it rests on. */
+export type FollowedResult = { edge_pct: number | null; trades: number; days: number };
+
+export type FollowedRow = {
+  member: string;
+  reasons: string[];
+  short: FollowedResult;
+  long: FollowedResult;
+  /** Null when none of their trades is in a listed stock. */
+  timing: TimingRow | null;
+  last_filed: string | null;
+};
+
+export type FollowedResponse = {
+  ready: boolean;
+  short_days: number;
+  long_days: number;
+  follow_only: boolean;
+  rows: FollowedRow[];
+  /** Names on the list that match nobody in the database. */
+  missing: string[];
+};
+
+export type FollowedTradeRow = {
+  id: number;
+  ticker: string;
+  direction: "buy" | "sell";
+  transaction_date: string;
+  filing_date: string | null;
+  amount_range_raw: string;
+  disclosure_url: string;
+  from_date: string;
+  from_close: number;
+  to_date: string;
+  to_close: number;
+  stock_pct: number;
+  spy_from: number;
+  spy_to: number;
+  spy_pct: number;
+  edge_pct: number;
+  day_avg_pct: number;
+};
+
+export type FollowedHorizon = "90" | "365";
+
+export type FollowedTradesResponse = {
+  ready: boolean;
+  member: string;
+  horizon_days: number;
+  result: FollowedResult;
+  purchases: FollowedResult;
+  sales: FollowedResult;
+  days_sum_pct: number | null;
+  not_counted: number;
+  rows: FollowedTradeRow[];
+};
+
 export type BehaviourBacktestResponse = {
   ready: boolean;
   start: string;
@@ -719,6 +776,27 @@ export type MemberActivityTimelineResponse = {
   truncate_note: string;
   tickers: string[];
   rows: MemberActivityRow[];
+};
+
+/** Counted from the day after a filing, against the S&P 500 fund SPY. */
+export type AfterDisclosureResult = {
+  /** Null below the minimum number of filing days. */
+  edge_pct: number | null;
+  ahead_pct: number | null;
+  filing_days: number;
+  shares: number;
+  verdict: "clear" | "could_be_luck" | "too_few";
+};
+
+export type AfterDisclosureResponse = {
+  ready: boolean;
+  member: string;
+  cost_pct: number;
+  min_filing_days: number;
+  first_filed: string | null;
+  last_filed: string | null;
+  tickers_without_prices: number;
+  rows: { days: number; purchases: AfterDisclosureResult; sales: AfterDisclosureResult }[];
 };
 
 export type MembersSummaryResponse = {

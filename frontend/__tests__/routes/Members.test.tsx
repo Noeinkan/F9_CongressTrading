@@ -18,6 +18,7 @@ vi.mock("@/api/members", () => ({
   useMemberTickers: (...args: unknown[]) => useMemberTickers(...args),
   useMemberCommitteeRelevant: (...args: unknown[]) => useMemberCommitteeRelevant(...args),
   useMemberActivityTimeline: (...args: unknown[]) => useMemberActivityTimeline(...args),
+  useMemberAfterDisclosure: () => ({ data: undefined, isError: false }),
 }));
 
 vi.mock("echarts-for-react", () => ({

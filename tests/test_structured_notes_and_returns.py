@@ -13,7 +13,6 @@ import pytest
 
 from src.api._tickers_analytics import _metrics_from_bars, _signed_return, weighted_aggregate_return
 from src.api.repository import _prepare_transactions
-from src.parse_ptr import _dedupe_rows
 from src.ticker_lookup import infer_asset_type
 from src.utils import is_non_equity_asset, is_structured_product, make_transaction_source_hash
 
@@ -143,18 +142,6 @@ def test_aggregate_return_is_weighted_by_capital_not_by_pnl() -> None:
 def test_aggregate_falls_back_to_the_mean_without_amounts() -> None:
     metrics = [{"return_pct": 20.0, "notional_usd": None}, {"return_pct": -4.0, "notional_usd": 50_000.0}]
     assert weighted_aggregate_return(metrics)["return_pct"] == pytest.approx(8.0)
-
-
-def test_pdf_dedupe_keeps_rows_that_differ_only_by_owner() -> None:
-    base = {
-        "transaction_date": "2026-08-10",
-        "asset": "Goldman Sachs Group, Inc. (GS) [ST]",
-        "transaction_type": "P",
-        "amount_range": "$100,001 - $250,000",
-        "source_page": "1",
-    }
-    rows = [{**base, "owner_type": "spouse"}, {**base, "owner_type": "self"}, {**base, "owner_type": "self"}]
-    assert [r["owner_type"] for r in _dedupe_rows(rows)] == ["spouse", "self"]
 
 
 def test_first_occurrence_hash_is_unchanged() -> None:

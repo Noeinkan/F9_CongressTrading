@@ -25,6 +25,7 @@ import {
   useMembersSummary,
 } from "@/api/members";
 import type { MemberActivityRow, TickerTimelineRow } from "@/api/types";
+import { AfterDisclosure } from "@/components/AfterDisclosure";
 import { CardTable } from "@/components/CardTable";
 import { ChartCard } from "@/components/ChartCard";
 import { DirectionBadge } from "@/components/DirectionBadge";
@@ -343,6 +344,8 @@ export function Members() {
                   }}
                 />
               </SimpleGrid>
+
+              <AfterDisclosure member={selectedMember} />
 
               {tradeView === COMMITTEE_VIEW ? (
                 <ChartCard collapsible title={COPY.members.committeeCard} testId="members-committee-card">

@@ -140,7 +140,8 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 | `scan_names.py` | Cautious company match for misread names: near-identical to one known name, or no ticker |
 | `scan_store.py` | Saves clean rows in `transactions` (`read_from='scan'`), doubtful ones in `scan_holds`; confirm / discard |
 | `house_ptr_download.py` | House PTR PDF autodownload + local zip extract |
-| `house_ptr_repair.py` | House PTR filing/date repair, duplicate merge, backfill |
+| `house_ptr_repair.py` | House PTR filing/date repair, cut amounts, duplicate merge, backfill |
+| `house_ptr_copies.py` | One House PTR = one document number: recognises a PDF moved to another path, deletes second copies |
 | `member_parties.py` | congress-legislators map (`data/legislators_parties.json`): name → party/state matcher, `enrich-member-parties` backfill, API party overlay |
 | `member_states.py` | State + party for PTR-created members (PTRs carry no state): from `fd_filings` by `doc_id`, else the legislators map; runs at PTR ingest and as a backfill at the start of `ingest_house` |
 | `member_names.py` | House PTRs whose PDF header has no filer name: name from `fd_filings` by `doc_id` (never the document number); renames legacy doc-number members at the start of `ingest_house` |
@@ -167,7 +168,9 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 
 | `ticker_lookup.py` | Ticker/CUSIP resolution |
 
-| `issuer_enrichment.py` | Issuer metadata enrichment |
+| `issuer_enrichment.py` | Issuer metadata enrichment (stores a sector guessed from the name) |
+
+| `ticker_sectors.py` | Sector by ticker from the committed `data/ticker_sectors.json`; wins over the stored guess when rows are read |
 
 | `polygon_prices.py` | Polygon.io daily bar fetching + cache |
 
@@ -203,6 +206,8 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 
 | `_home_analytics.py`, `_patterns_analytics.py`, `_tickers_analytics.py` | Page analytics |
 | `_behaviour_baseline.py`, `_behaviour_timing.py`, `_behaviour_backtest.py`, `_behaviour_analytics.py` | Behaviour vs own 12-month history, shared timing, point-in-time backtest (`/api/patterns/behaviour*`) |
+| `_followed_people.py` | Followed people and the trades behind their results (`/api/patterns/followed`, `/api/patterns/followed/trades`) |
+| `_after_disclosure.py` | One politician against SPY, 7 to 90 days after each filing (`/api/members/{member}/after_disclosure`). Rules fixed by SearchForAlpha's study: never tune them here |
 | `_timing_skill.py` | Timing score: buy low / sell high per politician (`/api/patterns/timing`) |
 
 | `_executive_analytics.py` | Executive (OGE) page analytics |

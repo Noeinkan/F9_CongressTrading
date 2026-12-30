@@ -7,12 +7,14 @@ import {
   usePatternsSummary,
 } from "@/api/patterns";
 import type { PatternsCoordinatedRow } from "@/api/types";
+import { unknownSectorShare } from "@/charts/sectorHeatmap";
 import { BehaviourPatterns } from "@/components/BehaviourPatterns";
 import { CallPutAreaChart } from "@/components/CallPutAreaChart";
 import { CallPutRatioChart } from "@/components/CallPutRatioChart";
 import { CardTable } from "@/components/CardTable";
 import { ChartCard } from "@/components/ChartCard";
 import { useFilters } from "@/components/FilterContext";
+import { FollowedPeople } from "@/components/FollowedPeople";
 import { MemberLink } from "@/components/MemberLink";
 import { MemberNamesLinks } from "@/components/MemberNamesLinks";
 import { MiniSparkline } from "@/components/MiniSparkline";
@@ -88,6 +90,11 @@ export function Patterns() {
     [data?.volume_anomalies],
   );
 
+  const sectorless = useMemo(
+    () => unknownSectorShare(data?.sector_monthly ?? []),
+    [data?.sector_monthly],
+  );
+
   return (
     <PageState isLoading={isLoading} isError={isError} ready={data?.ready ?? false}>
       {data ? (
@@ -97,6 +104,8 @@ export function Patterns() {
             title={COPY.patterns.title}
             copy={COPY.patterns.copy}
           />
+
+          <FollowedPeople />
 
           <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
             <Stack gap={4}>
@@ -326,8 +335,11 @@ export function Patterns() {
           <ChartCard collapsible title={COPY.patterns.sectorHeatmap} testId="patterns-sector-heatmap">
             <Text size="sm" c="dimmed" mb="sm">
               {COPY.patterns.sectorHeatmapCaption}
+              {sectorless.unknown > 0
+                ? ` Not shown: ${sectorless.unknown.toLocaleString("en-US")} of ${sectorless.total.toLocaleString("en-US")} trades, whose sector is not known.`
+                : null}
             </Text>
-            {data.sector_monthly.length ? (
+            {sectorless.total > sectorless.unknown ? (
               <SectorHeatmapChart rows={data.sector_monthly} />
             ) : (
               <Text c="dimmed" data-testid="patterns-sector-heatmap-empty">
@@ -337,15 +349,21 @@ export function Patterns() {
           </ChartCard>
 
           <ChartCard collapsible title={COPY.patterns.callPut} testId="patterns-call-put">
-            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-              <CallPutAreaChart rows={data.call_put.monthly} />
-              <Stack gap="xs">
-                <CallPutRatioChart rows={data.call_put.ratio} />
-                <Text size="sm" c="dimmed">
-                  {COPY.patterns.callPutNote}
-                </Text>
-              </Stack>
-            </SimpleGrid>
+            {data.call_put.monthly.length ? (
+              <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+                <CallPutAreaChart rows={data.call_put.monthly} />
+                <Stack gap="xs">
+                  <CallPutRatioChart rows={data.call_put.ratio} />
+                  <Text size="sm" c="dimmed">
+                    {COPY.patterns.callPutNote}
+                  </Text>
+                </Stack>
+              </SimpleGrid>
+            ) : (
+              <Text size="sm" c="dimmed" data-testid="patterns-call-put-empty">
+                {COPY.patterns.callPutEmpty}
+              </Text>
+            )}
           </ChartCard>
 
           <ChartCard collapsible title={COPY.patterns.volumeSpikes} testId="patterns-volume">
@@ -363,7 +381,11 @@ export function Patterns() {
                   testId="patterns-volume-spike-bars"
                 />
               </Stack>
-            ) : null}
+            ) : (
+              <Text size="sm" c="dimmed" mb="md" data-testid="patterns-volume-empty">
+                {COPY.patterns.volumeEmpty}
+              </Text>
+            )}
             <CardTable minWidth={780} phoneSpans={[3, 3, 3, 3, 6, 6]}>
               <Table striped data-testid="patterns-volume-table">
                 <Table.Thead>

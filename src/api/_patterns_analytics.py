@@ -6,6 +6,7 @@ import re
 
 import pandas as pd
 
+from ..ticker_sectors import UNKNOWN
 from ..utils import is_non_equity_asset, normalize_key
 from ._constants import COMMITTEES_JSON_PATH
 from ._share_class import ticker_mask
@@ -15,6 +16,30 @@ from .repository import (
     is_sell_transaction_type,
     transaction_type_display_label,
 )
+
+
+def newest_trade_date(frame: pd.DataFrame) -> pd.Timestamp:
+    """Latest trade date that can be true; ``NaT`` when there is none.
+
+    A filing can carry a typing error: one trade filed in December 2026 says
+    February 2028. Taking the plain maximum started every "last 90 days" window
+    there, and coordinated, spike and bipartisan tables all came out empty. A
+    trade cannot be later than today or than the filing that reports it.
+    """
+    traded = pd.to_datetime(frame["transaction_date"], errors="coerce")
+    possible = traded <= pd.Timestamp.today().normalize()
+    if "filing_date" in frame.columns:
+        filed = pd.to_datetime(frame["filing_date"], errors="coerce")
+        possible &= filed.isna() | (traded <= filed)
+    return traded[possible].max()
+
+
+def dated_trades(frame: pd.DataFrame) -> pd.DataFrame:
+    """Copy of the rows with a trade date, up to :func:`newest_trade_date`.
+
+    A date only a day or two past its filing stays in: it moves no window.
+    """
+    return frame[frame["transaction_date"] <= newest_trade_date(frame)].copy()
 
 
 def _positive_amount(value: object) -> float | None:
@@ -357,7 +382,7 @@ def detect_coordinated_trades(
     window_days: int = 90,
     min_members: int = 2,
 ) -> pd.DataFrame:
-    sub = frame.dropna(subset=["transaction_date"]).copy()
+    sub = dated_trades(frame)
     sub = add_trade_categories(sub)
     sub = sub[sub["ticker"].astype(str).str.strip() != ""]
     if sub.empty:
@@ -408,7 +433,7 @@ def coordinated_pattern_transactions(
     window_days: int = 90,
 ) -> pd.DataFrame:
     """Return disclosure rows that match one coordinated buy/sell pattern row."""
-    sub = frame.dropna(subset=["transaction_date"]).copy()
+    sub = dated_trades(frame)
     sub = add_trade_categories(sub)
     sub = sub[sub["ticker"].astype(str).str.strip() != ""]
     if sub.empty:
@@ -426,7 +451,7 @@ def coordinated_pattern_transactions(
 
 
 def call_put_monthly(frame: pd.DataFrame) -> pd.DataFrame:
-    sub = frame.dropna(subset=["transaction_date"]).copy()
+    sub = dated_trades(frame)
     sub = add_trade_categories(sub)
     sub = sub[sub["option_side"].isin(["Call", "Put"])]
     if sub.empty:
@@ -443,7 +468,7 @@ def call_put_monthly(frame: pd.DataFrame) -> pd.DataFrame:
 
 def sector_monthly(frame: pd.DataFrame) -> pd.DataFrame:
     """Month × sector transaction counts (empty sector labels dropped)."""
-    sub = frame.dropna(subset=["transaction_date"]).copy()
+    sub = dated_trades(frame)
     if sub.empty or "sector" not in sub.columns:
         return pd.DataFrame()
     sub["sector"] = sub["sector"].fillna("").astype(str).str.strip()
@@ -480,7 +505,7 @@ def _ticker_monthly_sparkline(sub: pd.DataFrame, ticker: str) -> list[dict[str, 
 
 
 def volume_anomalies(frame: pd.DataFrame, *, recent_days: int = 90) -> pd.DataFrame:
-    sub = frame.dropna(subset=["transaction_date"]).copy()
+    sub = dated_trades(frame)
     sub = sub[sub["ticker"].astype(str).str.strip() != ""]
     if sub.empty:
         return pd.DataFrame()
@@ -517,7 +542,7 @@ def volume_anomalies(frame: pd.DataFrame, *, recent_days: int = 90) -> pd.DataFr
 
 
 def bipartisan_tickers(frame: pd.DataFrame, *, window_days: int = 90) -> pd.DataFrame:
-    sub = frame.dropna(subset=["transaction_date"]).copy()
+    sub = dated_trades(frame)
     sub = add_trade_categories(sub)
     sub = sub[sub["ticker"].astype(str).str.strip() != ""]
     if sub.empty or "party_label" not in sub.columns:
@@ -729,7 +754,7 @@ def committee_relevance_coverage(
     mapped = sum(1 for m in members if normalize_key(m) in committee_assignments)
     member_cov = round(100.0 * mapped / len(members), 1) if len(members) else 0.0
     if "sector" in frame.columns:
-        with_sector = frame["sector"].fillna("").astype(str).str.strip().ne("").sum()
+        with_sector = (~frame["sector"].fillna("").astype(str).str.strip().isin(["", UNKNOWN])).sum()
         sector_cov = round(100.0 * with_sector / len(frame), 1) if len(frame) else 0.0
     else:
         sector_cov = 0.0

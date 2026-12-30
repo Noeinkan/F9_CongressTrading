@@ -28,6 +28,7 @@ import pandas as pd
 from ..config import price_cache_source
 from ..db import get_connection, init_db
 from ..polygon_prices import CACHE_TABLE_BY_SOURCE, PriceSource
+from ..ticker_sectors import resolve_sector
 from ..utils import is_non_equity_asset
 from ._format import format_cumulative_range_label
 from ._home_analytics import _dedupe_cumulative_trades
@@ -143,6 +144,8 @@ def _fetch_issuer_info_bulk(tickers: list[str]) -> dict[str, dict[str, str]]:
                 info["match_source"] = row["match_source"] or ""
     finally:
         conn.close()
+    for t, info in out.items():
+        info["sector"] = resolve_sector(t, stored=info["sector"])
     return out
 
 
@@ -245,6 +248,7 @@ def load_issuer_info_live(ticker: str) -> dict[str, str]:
                     info["asset_type"] = cache_row["asset_type"]
                 info["resolution_status"] = cache_row["resolution_status"] or ""
                 info["match_source"] = cache_row["match_source"] or ""
+        info["sector"] = resolve_sector(t, stored=info["sector"])
         return info
     finally:
         conn.close()

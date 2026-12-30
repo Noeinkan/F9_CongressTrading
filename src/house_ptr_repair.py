@@ -12,6 +12,7 @@ from .db import (
 from .parse_ptr import parse_ptr_pdf_safe
 from .ticker_lookup import resolve_asset
 from .utils import (
+    complete_amount_range,
     make_transaction_source_hash,
     normalize_whitespace,
     parse_amount_range,
@@ -96,7 +97,7 @@ def _set_review_reason(
         conn.commit()
 
 
-def _apply_parsed_row_to_transaction(conn, transaction_id: int, parsed_row: dict[str, str | None], *, existing_ticker: str | None = None, filing_date: str | None = None) -> None:
+def _apply_parsed_row_to_transaction(conn, transaction_id: int, parsed_row: dict[str, str | None], *, existing_ticker: str | None = None, filing_date: str | None = None, document_hash: str | None = None) -> None:
     asset = normalize_whitespace(parsed_row.get("asset") or "")
     amount_range = normalize_whitespace(parsed_row.get("amount_range") or "")
     amount_low, amount_high = parse_amount_range(amount_range)
@@ -116,8 +117,10 @@ def _apply_parsed_row_to_transaction(conn, transaction_id: int, parsed_row: dict
         industry=resolution.get("industry"),
         asset_type=resolution.get("asset_type"),
     )
+    # Same identity as at ingest. Without the document's hash the row looked new at the next read
+    # of the PDF and was stored again (13 filings, 414 rows, Jul 2026).
     source_hash = make_transaction_source_hash(
-        None,
+        document_hash,
         source_page,
         parsed_row.get("transaction_date"),
         asset,
@@ -161,7 +164,7 @@ def _apply_parsed_row_to_transaction(conn, transaction_id: int, parsed_row: dict
                 transaction_type,
                 amount_low,
                 amount_high,
-                amount_range,
+                complete_amount_range(amount_range),
                 float(resolution.get("confidence_score") or 0.0),
                 normalize_whitespace(resolution.get("review_status") or "pending"),
                 source_page,
@@ -205,7 +208,7 @@ def _apply_parsed_row_to_transaction(conn, transaction_id: int, parsed_row: dict
                 transaction_type,
                 amount_low,
                 amount_high,
-                amount_range,
+                complete_amount_range(amount_range),
                 float(resolution.get("confidence_score") or 0.0),
                 normalize_whitespace(resolution.get("review_status") or "pending"),
                 source_page,
@@ -389,6 +392,37 @@ def merge_duplicate_house_ptr_filings(conn) -> int:
     return merged_filings
 
 
+def complete_cut_amounts(conn) -> int:
+    """House amounts that lost their upper figure at a line break of the PDF.
+
+    ``source_hash`` is left alone: it comes from the text as read, and a later read must still
+    find its row.
+    """
+    updated = 0
+    for row in conn.execute(
+        """
+        SELECT t.id, t.amount_low, t.amount_high, t.amount_range_raw
+        FROM transactions t JOIN filings f ON f.id = t.filing_id
+        WHERE f.chamber = 'House' AND t.amount_range_raw <> ''
+        """
+    ).fetchall():
+        text = complete_amount_range(row["amount_range_raw"])
+        if text == normalize_whitespace(row["amount_range_raw"]):
+            continue
+        low, high = parse_amount_range(text)
+        conn.execute(
+            """
+            UPDATE transactions
+            SET amount_low = ?, amount_high = ?, amount_range_raw = ?, updated_at = datetime('now')
+            WHERE id = ?
+            """,
+            (low, high, text, row["id"]),
+        )
+        updated += 1
+    conn.commit()
+    return updated
+
+
 def fix_future_transaction_dates(conn) -> int:
     """Correct transaction dates that fall after their filing date (year-typo)."""
     rows = conn.execute(
@@ -446,7 +480,7 @@ def delete_invalid_house_ptr_transactions(conn) -> int:
 def repair_house_ptr_dates(conn) -> int:
     filings = conn.execute(
         """
-        SELECT f.id, f.doc_id, f.raw_document_path, f.filing_date, m.full_name
+        SELECT f.id, f.doc_id, f.raw_document_path, f.filing_date, f.source_hash, m.full_name
         FROM filings f
         JOIN members m ON m.id = f.member_id
         WHERE f.chamber = 'House' AND f.filing_type = 'PTR'
@@ -544,6 +578,7 @@ def repair_house_ptr_dates(conn) -> int:
                 parsed_row,
                 existing_ticker=existing_row["ticker"],
                 filing_date=filing_date,
+                document_hash=filing["source_hash"] or None,
             )
 
             source_page_key = normalize_whitespace(parsed_row.get("source_page") or "")

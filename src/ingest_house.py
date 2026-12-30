@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
@@ -36,9 +37,11 @@ from .parse_fd import iter_fd_files, parse_fd_txt, parse_fd_xml
 from .parse_ptr import parse_ptr_pdf_safe
 from .ticker_lookup import bulk_resolve_unique_assets_for_reconcile, resolve_asset
 from .house_coverage import print_house_coverage_report
+from .house_ptr_copies import adopt_moved_ptr, drop_moved_ptr_copies
 from .house_ptr_download import download_house_ptr_pdfs, extract_local_zip_files
 from .house_ptr_repair import (
     backfill_house_ptr_filing_dates,
+    complete_cut_amounts,
     delete_invalid_house_ptr_transactions,
     fix_future_transaction_dates,
     lookup_house_ptr_filing_date,
@@ -49,6 +52,7 @@ from .member_names import existing_ptr_member_name, rename_doc_number_members
 from .member_states import backfill_member_states, ptr_member_state_and_party
 from .re_resolve_tickers import re_resolve_all_transaction_tickers
 from .utils import (
+    complete_amount_range,
     ensure_dirs,
     make_content_hash,
     make_transaction_source_hash,
@@ -168,6 +172,7 @@ def _process_pdf_batch(
             source_hash=sha,
         )
         to_insert = []
+        seen_hashes: Counter[str] = Counter()
         for index, row in enumerate(rows):
             asset = normalize_whitespace(row.get("asset") or "")
             if not asset:
@@ -186,6 +191,19 @@ def _process_pdf_batch(
                 asset_type=resolution.get("asset_type"),
                 commit=False,
             )
+            hash_fields = (
+                sha,
+                source_page,
+                row.get("transaction_date"),
+                asset,
+                row.get("transaction_type"),
+                amount_range,
+                row.get("owner_type"),
+            )
+            base_hash = make_transaction_source_hash(*hash_fields)
+            # Equal lines are separate trades: numbered, so the second is not saved over the first.
+            source_hash = make_transaction_source_hash(*hash_fields, occurrence=seen_hashes[base_hash])
+            seen_hashes[base_hash] += 1
             transaction_id = insert_transaction(
                 conn,
                 filing_id=filing_id,
@@ -202,20 +220,12 @@ def _process_pdf_batch(
                 transaction_type=normalize_whitespace(row.get("transaction_type") or ""),
                 amount_low=amount_low,
                 amount_high=amount_high,
-                amount_range_raw=amount_range,
+                amount_range_raw=complete_amount_range(amount_range),
                 confidence_score=float(resolution.get("confidence_score") or 0.0),
                 review_status=resolution.get("review_status"),
                 source_page=source_page,
                 source_row=str(index),
-                source_hash=make_transaction_source_hash(
-                    sha,
-                    source_page,
-                    row.get("transaction_date"),
-                    asset,
-                    row.get("transaction_type"),
-                    amount_range,
-                    row.get("owner_type"),
-                ),
+                source_hash=source_hash,
             )
             review_status = resolution.get("review_status")
             if review_status != "exact_match":
@@ -288,6 +298,15 @@ def ingest_house(
     conn = get_connection()
     init_db(conn)
     _check_cancel(cancel_event)
+    copies = drop_moved_ptr_copies(conn)
+    if copies["filings"] or copies["left"]:
+        print(
+            f"House PTRs stored twice under two paths: {copies['filings']} second copies removed "
+            f"({copies['transactions']} trades), {copies['left']} left to check."
+        )
+    completed_amounts = complete_cut_amounts(conn)
+    if completed_amounts:
+        print(f"Completed {completed_amounts} House amount(s) cut at a line break.")
     merged_filings = merge_duplicate_house_ptr_filings(conn)
     if merged_filings:
         print(f"Consolidati {merged_filings} filing PTR House duplicati.")
@@ -404,6 +423,10 @@ def ingest_house(
     pending: list[Path] = []
     for pdf_path in ptr_paths:
         if not house_ingest_force_reparse_pdfs() and is_file_ingested(conn, str(pdf_path), None):
+            skipped += 1
+            continue
+        # Same filing already read from another path (a database moved between machines).
+        if adopt_moved_ptr(conn, pdf_path) and not house_ingest_force_reparse_pdfs():
             skipped += 1
             continue
         pending.append(pdf_path)

@@ -347,6 +347,9 @@ _DISCLOSURE_BUCKET_HIGHS: dict[int, int] = {
 # Match full money tokens including cents so "$584.22" is one value, not 584 + 22.
 _MONEY_TOKEN_RE = re.compile(r"\$?\s*([\d,]+(?:\.\d+)?)")
 
+# A lone whole figure, "$15,001" or "$15,001 -": the upper one was on the next line of the PDF.
+_LONE_FIGURE_RE = re.compile(r"^\$?\s*[\d,]+\s*-?$")
+
 
 def _repair_disclosure_high(low: int, high: int) -> int:
     """Replace truncated/junk upper bounds using the standard disclosure bucket."""
@@ -366,7 +369,8 @@ def parse_amount_range(value: str | None) -> tuple[int | None, int | None]:
 
     Handles exact dollar amounts with cents (``$584.22`` → 584/584) and repairs
     truncated bucket highs (``$15,001 - 5`` → 15001/50000) when the lower bound
-    matches a standard PTR bucket.
+    matches a standard PTR bucket. A bucket's lower figure alone (``$15,001``) is a
+    range cut at the line break, so it gets the bucket's upper figure too.
     """
     if not value:
         return None, None
@@ -383,6 +387,8 @@ def parse_amount_range(value: str | None) -> tuple[int | None, int | None]:
 
     if len(numbers) == 1:
         n = int(round(numbers[0]))
+        if _LONE_FIGURE_RE.match(cleaned):
+            return n, _DISCLOSURE_BUCKET_HIGHS.get(n, n)
         return n, n
 
     low = int(round(numbers[0]))
@@ -391,6 +397,15 @@ def parse_amount_range(value: str | None) -> tuple[int | None, int | None]:
     if high < low:
         low, high = high, low
     return low, high
+
+
+def complete_amount_range(value: str | None) -> str:
+    """The disclosed range in full when its text was cut (``$15,001`` → ``$15,001 - $50,000``)."""
+    cleaned = normalize_whitespace(value or "")
+    low, high = parse_amount_range(cleaned)
+    if low not in _DISCLOSURE_BUCKET_HIGHS or high != _DISCLOSURE_BUCKET_HIGHS[low]:
+        return cleaned
+    return f"${low:,} - ${high:,}"
 
 
 def coerce_amount_bounds(

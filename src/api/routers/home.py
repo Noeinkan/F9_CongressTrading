@@ -20,7 +20,7 @@ from .._home_analytics import (
     ticker_timeline_rows,
     tickers_available,
 )
-from .._patterns_analytics import member_leaderboard
+from .._patterns_analytics import member_leaderboard, newest_trade_date
 from .._senate_analytics import congressional_filings
 from .._tickers_analytics import ticker_cumulative_exposure_payload
 from .._sparklines import build_slice_kpi_sparklines, month_over_month_delta
@@ -80,7 +80,7 @@ def _hero(s: Slice) -> dict[str, Any]:
         else ""
     )
     coverage_min = filtered["transaction_date"].min() if total_transactions else None
-    coverage_max = filtered["transaction_date"].max() if total_transactions else None
+    coverage_max = newest_trade_date(filtered) if total_transactions else None
     latest_filing = filtered["filing_date"].max() if total_transactions else None
     return {
         "transaction_source": s.transaction_source,

@@ -15,8 +15,12 @@ const usePatternsBehaviour = vi.fn();
 const usePatternsBehaviourBacktest = vi.fn();
 
 const usePatternsTiming = vi.fn();
+const usePatternsFollowed = vi.fn();
+const usePatternsFollowedTrades = vi.fn();
 
 vi.mock("@/api/patterns", () => ({
+  usePatternsFollowed: (...args: unknown[]) => usePatternsFollowed(...args),
+  usePatternsFollowedTrades: (...args: unknown[]) => usePatternsFollowedTrades(...args),
   usePatternsTiming: (...args: unknown[]) => usePatternsTiming(...args),
   usePatternsSummary: (...args: unknown[]) => usePatternsSummary(...args),
   usePatternsCommitteeRelevant: (...args: unknown[]) => usePatternsCommitteeRelevant(...args),
@@ -167,6 +171,7 @@ describe("Patterns route", () => {
     usePatternsCommitteeRelevant.mockReturnValue({ data: { rows: [] }, isLoading: false, isError: false });
     usePatternsCoordinatedTransactions.mockReturnValue({ data: { rows: [] }, isLoading: false, isError: false });
     usePatternsTiming.mockReturnValue({ data: undefined });
+    usePatternsFollowed.mockReturnValue({ data: undefined });
     usePatternsBehaviour.mockReturnValue({ data: behaviour, isLoading: false, isError: false });
     usePatternsBehaviourBacktest.mockReturnValue({ data: undefined, isFetching: false, isError: false });
   });
@@ -203,6 +208,50 @@ describe("Patterns route", () => {
     expect(card).toHaveTextContent("Better than chance");
     expect(card).toHaveTextContent("-2.1%");
     expect(card).toHaveTextContent("1 of 9 politicians");
+  });
+
+  it("lists who is followed and opens the working behind a result", async () => {
+    const user = userEvent.setup();
+    const few = { edge_pct: 29.2, trades: 1, days: 1 };
+    usePatternsFollowed.mockReturnValue({
+      data: {
+        ready: true, short_days: 90, long_days: 365, follow_only: true, missing: ["Steil"],
+        rows: [
+          {
+            member: "Alice", reasons: ["on your list", "#1 by result"], last_filed: "2026-12-01",
+            short: { edge_pct: 7.5, trades: 3, days: 2 }, long: { edge_pct: null, trades: 0, days: 0 },
+            timing: { member: "Alice", trades: 40, days: 20, score: 64.6, verdict: "better" },
+          },
+          { member: "Bob", reasons: ["on your list"], last_filed: null, short: few, long: few, timing: null },
+        ],
+      },
+    });
+    const trade = {
+      id: 1, ticker: "NVDA", direction: "sell", transaction_date: "2026-06-01", filing_date: "2026-06-20",
+      amount_range_raw: "", disclosure_url: "https://example.gov/1.pdf", from_date: "2026-06-01", from_close: 100,
+      to_date: "2026-08-30", to_close: 90, stock_pct: -10, spy_from: 200, spy_to: 210, spy_pct: 5, edge_pct: 15, day_avg_pct: 15,
+    };
+    usePatternsFollowedTrades.mockReturnValue({
+      data: {
+        ready: true, member: "Alice", horizon_days: 90, not_counted: 4, days_sum_pct: 15, rows: [trade],
+        result: { edge_pct: 7.5, trades: 3, days: 2 }, purchases: few, sales: few,
+      },
+    });
+    renderPatterns();
+    const card = await screen.findByTestId("patterns-followed");
+    expect(card).toHaveTextContent("#1 by result");
+    expect(card).toHaveTextContent("too few trades to judge");
+    expect(card).toHaveTextContent("no trades in the database: Steil");
+
+    await user.click(screen.getByRole("button", { name: "Check Alice after 90 days" }));
+    const working = await screen.findByTestId("followed-working");
+    expect(usePatternsFollowedTrades).toHaveBeenLastCalledWith("Alice", "90");
+    expect(screen.getByTestId("followed-steps")).toHaveTextContent("market minus stock gives +15.00%");
+    expect(screen.getByTestId("followed-steps")).toHaveTextContent("Divided by 2 days: +7.5%");
+    expect(working).toHaveTextContent("4 more trades are not counted");
+
+    await user.click(screen.getByText("1 year"));
+    expect(usePatternsFollowedTrades).toHaveBeenLastCalledWith("Alice", "365");
   });
 
   it("renders patterns sections", async () => {

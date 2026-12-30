@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "./client";
 import { buildPeriodSearch } from "./params";
 import type {
+  AfterDisclosureResponse,
   MemberActivityTimelineResponse,
   MemberCommitteeResponse,
   MemberTickersResponse,
@@ -60,6 +61,19 @@ export function useMemberActivityTimeline(member: string | null, params?: Period
       apiFetch<MemberActivityTimelineResponse>(
         `/api/members/${encodeURIComponent(normalized)}/activity_timeline${buildPeriodSearch(params)}`,
       ),
+    enabled: normalized.length > 0,
+    staleTime: MEMBERS_STALE_MS,
+    gcTime: MEMBERS_GC_MS,
+  });
+}
+
+/** Always the whole history, so the page's period is not part of the key. */
+export function useMemberAfterDisclosure(member: string | null) {
+  const normalized = member?.trim() ?? "";
+  return useQuery({
+    queryKey: ["members", "after_disclosure", normalized],
+    queryFn: () =>
+      apiFetch<AfterDisclosureResponse>(`/api/members/${encodeURIComponent(normalized)}/after_disclosure`),
     enabled: normalized.length > 0,
     staleTime: MEMBERS_STALE_MS,
     gcTime: MEMBERS_GC_MS,

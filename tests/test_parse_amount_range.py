@@ -21,6 +21,10 @@ def test_standard_bucket_range():
 def test_truncated_bucket_high_repaired():
     assert parse_amount_range("$15,001 - 5") == (15_001, 50_000)
     assert parse_amount_range("$15,001 - 08") == (15_001, 50_000)
+    assert parse_amount_range("$15,001") == (15_001, 50_000)
+    assert parse_amount_range("$15,001 -") == (15_001, 50_000)
+    assert parse_amount_range("$15,001.00") == (15_001, 15_001)
+    assert parse_amount_range("Over $1,000,000") == (1_000_000, 1_000_000)
     assert parse_amount_range("$250,001 - 5") == (250_001, 500_000)
     assert parse_amount_range("$5,000,001 - 2000") == (5_000_001, 25_000_000)
 

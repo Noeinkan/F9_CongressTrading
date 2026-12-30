@@ -5,9 +5,36 @@ All notable changes to this project are recorded here. The format follows
 version numbers: each section is dated by its last change. Entries before
 2026-11 were rebuilt from the git history on 2026-12-08 and are summarised.
 
+## 2026-12-30
+
+### Added
+- **Members: "After disclosure".** What a politician bought and sold against the S&P 500, 7, 30, 60 and 90 days after each filing,
+  when anyone could act, with trading costs on purchases. Each figure says whether it could be luck. It always uses all their filings.
+
+## 2026-12-29
+
+### Fixed
+- **House filings counted twice.** A database moved to another machine did not recognise its own PDFs, because their path had
+  changed, and read them all again. A filing is now its document number (`src/house_ptr_copies.py`): a moved PDF is recognised
+  and not read again, and `ingest-house` deletes a second copy of the same document. On the live site 21,150 of 70,212 trades
+  were second copies; they were removed after a backup. On 30 Dec, 414 lines repeated inside 13 filings were removed too, each
+  one checked against its PDF, and 20 more in 2 filings.
+- **Equal trades in a House filing were saved as one.** The same share bought twice on one day, for two trusts, is two trades: the
+  reader kept one. Every printed line is now kept and numbered, as in the Senate import. Filings already stored are not read again
+  by themselves.
+- The nightly repair of House dates changed the identity of a filing's rows, so a later read stored them all a second time.
+- **House amounts cut at a line break of the PDF.** "$15,001 - $50,000" was stored as "$15,001", so sums were too low. The upper
+  figure now comes from the official bands, for new filings and for those already stored (1,963 on the live site).
+
 ## 2026-12-28
 
+### Added
+- **Patterns: "People you follow".** Who the Telegram alerts cover and why, with their result against the
+  S&P 500 after 90 days and after a year. Clicking a result shows every trade behind it, the prices used,
+  the sum step by step, links to Yahoo and to the filing, and a CSV download.
+
 ### Changed
+- Dwight Evans is no longer in the built-in list of followed names.
 - **Telegram: nightly alerts only about people worth following.** A list of names, the ten best results
   against the S&P 500 and the people with clearly good timing; each entry says why. Everyone else is
   in the weekly digest, which now names who is followed. Bonds and funds are left out, and trades
@@ -17,6 +44,16 @@ version numbers: each section is dated by its last change. Entries before
 - House options, marked only by the code `[OP]`, were read as shares: 81 trades in the local copy.
   They now count as options in alerts and on Patterns, and no longer enter the timing score.
 - `notify-events --dry-run` marked rows as seen when there was nothing to send.
+- **Patterns: coordinated, spike and bipartisan tables were empty on "All time".** One trade with a typing error in its
+  date (February 2028) decided where "the last 90 days" ended. A date later than today or than its own filing no
+  longer counts for that, here, in cluster alerts and in Home's "coverage to".
+- **Patterns: most trades had sector "Unknown"**, Apple and Microsoft included, because the sector was guessed from words
+  in the company's name. It now comes from the ticker (`data/ticker_sectors.json`, rebuilt by
+  `scripts/build_ticker_sectors.py`): 71.5% unknown before, 10.4% after, on the live data. Committee
+  relevance uses the same sectors, so its figures change too, and its coverage no longer counts "Unknown".
+- Sector heatmap: trades without a sector are stated in the caption, not drawn; largest sector on top; colour legend
+  clear of the dates. Heatmap and call/put charts no longer skip months without trades.
+- Call ÷ put ratio: a month without puts is a gap. It used to show the number of calls as if it were a ratio.
 
 ## 2026-12-26
 

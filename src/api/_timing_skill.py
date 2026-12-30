@@ -35,6 +35,8 @@ from ._share_class import ticker_mask
 
 WINDOW_DAYS = 45
 HORIZON_DAYS = 90
+#: Shown next to the 90 days, never used to rank: some people hold for years.
+LONG_HORIZON_DAYS = 365
 BENCHMARK = "SPY"
 MIN_TRADES = 20
 MIN_DAYS = 10
@@ -85,20 +87,39 @@ def price_rank(bars: Bars, ticker: str, day: date) -> float | None:
     return (below + ties / 2) / (len(window) - 1)
 
 
-def _move(bars: Bars, ticker: str, day: date) -> float | None:
+def _move(bars: Bars, ticker: str, day: date, horizon: int) -> tuple[date, float, date, float] | None:
+    """Start date and close, end date and close; None without both or on a broken price."""
     start = _session(bars, ticker, day)
-    end = _session(bars, ticker, day + timedelta(days=HORIZON_DAYS))
+    end = _session(bars, ticker, day + timedelta(days=horizon))
     if start is None or end is None:
         return None
-    closes = bars[ticker][1]
+    dates, closes = bars[ticker]
     move = closes[end] / closes[start] - 1.0
-    return move if _GLITCH_DOWN <= move <= _GLITCH_UP else None
+    if not _GLITCH_DOWN <= move <= _GLITCH_UP:
+        return None
+    return dates[start], closes[start], dates[end], closes[end]
+
+
+#: What one edge is made of, kept beside it so the page can show the working.
+WORKING = ("from_date", "from_close", "to_date", "to_close", "spy_from", "spy_to")
+
+
+def _edge(bars: Bars, ticker: str, day: date, *, buy: bool, horizon: int) -> tuple[Any, ...]:
+    """The edge in percent, then the ``WORKING`` values it was computed from."""
+    own, market = _move(bars, ticker, day, horizon), _move(bars, BENCHMARK, day, horizon)
+    if own is None or market is None:
+        return (math.nan, *(None for _ in WORKING))
+    edge = 100 * (own[3] / own[1] - market[3] / market[1])
+    return (edge if buy else -edge, *own, market[1], market[3])
 
 
 def score_decisions(
     frame: pd.DataFrame, *, closes_loader: Callable[[list[str]], Bars] | None = None
 ) -> pd.DataFrame:
-    """One row per decision, with ``score`` (0-100) and ``edge`` (% against the S&P 500)."""
+    """One row per decision: ``score`` (0-100), ``edge`` and ``edge_1y`` (% against the S&P 500).
+
+    The prices behind each edge follow it, as ``<name>_90`` and ``<name>_365``.
+    """
     trades = prepare_trades(frame)
     if trades.empty:
         return pd.DataFrame()
@@ -114,16 +135,19 @@ def score_decisions(
         return pd.DataFrame()
     bars = (closes_loader or load_closes_bulk)([*trades["ticker"].unique(), BENCHMARK])
     scores: list[float] = []
-    edges: list[float] = []
+    edges: dict[int, list[tuple[Any, ...]]] = {HORIZON_DAYS: [], LONG_HORIZON_DAYS: []}
     for ticker, when, direction in trades[["ticker", "transaction_date", "direction"]].itertuples(index=False):
         day, buy = when.date(), direction == "buy"
         rank = price_rank(bars, ticker, day)
         scores.append(math.nan if rank is None else 100 * (1 - rank if buy else rank))
-        own, market = _move(bars, ticker, day), _move(bars, BENCHMARK, day)
-        edge = math.nan if own is None or market is None else 100 * (own - market)
-        edges.append(edge if buy else -edge)
+        for horizon, found in edges.items():
+            found.append(_edge(bars, ticker, day, buy=buy, horizon=horizon))
     keep = [c for c in ("member", "chamber", "party", "ticker", "transaction_date", "direction") if c in trades]
-    return trades[keep].assign(score=scores, edge=edges)
+    parts = [trades[keep].assign(score=scores)]
+    for horizon, column in ((HORIZON_DAYS, "edge"), (LONG_HORIZON_DAYS, "edge_1y")):
+        names = [column, *(f"{name}_{horizon}" for name in WORKING)]
+        parts.append(pd.DataFrame(edges[horizon], columns=names, index=trades.index))
+    return pd.concat(parts, axis=1)
 
 
 _lock = Lock()
@@ -161,7 +185,7 @@ def _day_mean(g: pd.DataFrame, column: str) -> float | None:
     return round(float(values.groupby("transaction_date")[column].mean().mean()), 1)
 
 
-def _member_row(member: str, g: pd.DataFrame) -> dict[str, Any]:
+def member_row(member: str, g: pd.DataFrame) -> dict[str, Any]:
     done = g.dropna(subset=["score"])
     days = done.groupby("transaction_date")["score"].mean()
     last = g.sort_values("transaction_date").iloc[-1]
@@ -198,7 +222,7 @@ def timing_payload(
             data = data[data["member"].isin(on_ticker["member"].unique())]
         for member, g in data.groupby("member", observed=True):
             checked += 1
-            row = _member_row(str(member), g)
+            row = member_row(str(member), g)
             if on_ticker is not None:
                 own = on_ticker[on_ticker["member"] == member]
                 row["ticker_trades"] = int(own["score"].notna().sum())

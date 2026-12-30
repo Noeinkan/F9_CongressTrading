@@ -231,6 +231,31 @@ def _fill_missing_sector_industry(data: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _resolve_sectors(data: pd.DataFrame) -> pd.Series:
+    """Sector per row from the ticker list, then bonds, then the stored guess."""
+    from ..ticker_sectors import FIXED_INCOME, resolve_sector
+    from ._patterns_analytics import looks_like_debt_security
+
+    return pd.Series(
+        [
+            # No ticker and a coupon or maturity in the name: a bond, whatever
+            # word ("hospital", "water") the issuer's name holds.
+            FIXED_INCOME
+            if not ticker and looks_like_debt_security(name)
+            else resolve_sector(ticker, asset_type, stored)
+            for ticker, asset_type, stored, name in zip(
+                data["ticker"],
+                data["asset_type"],
+                data["sector"],
+                data["asset_name_raw"].astype(str),
+                strict=True,
+            )
+        ],
+        index=data.index,
+        dtype=object,
+    )
+
+
 def _prepare_transactions(frame: pd.DataFrame) -> pd.DataFrame:
     data = frame.copy()
     for column in TRANSACTION_COLUMNS:
@@ -332,6 +357,7 @@ def _prepare_transactions(frame: pd.DataFrame) -> pd.DataFrame:
     )
     data["disclosure_url"] = data.apply(_compute_disclosure_url_row, axis=1)
     data = _fill_missing_sector_industry(data)
+    data["sector"] = _resolve_sectors(data)
     return data[TRANSACTION_COLUMNS + ["month", "disclosure_url", "transaction_type_label"]]
 
 

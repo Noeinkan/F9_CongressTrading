@@ -1,23 +1,41 @@
+import { formatMonthTick } from "@/utils/format";
+
+import { monthKey, monthRange } from "./months";
+
 export type SectorMonthlyRow = {
   month: string | null;
   sector: string;
   transactions: number;
 };
 
-function monthLabel(raw: string | null | undefined): string {
-  if (!raw) return "";
-  return String(raw).slice(0, 7);
+/** Label the API gives trades whose sector could not be found. */
+const UNKNOWN_SECTOR = "Unknown";
+
+/** How many trades the heatmap leaves out because their sector is not known. */
+export function unknownSectorShare(rows: SectorMonthlyRow[]): { unknown: number; total: number } {
+  let unknown = 0;
+  let total = 0;
+  for (const row of rows) {
+    const n = Number(row.transactions || 0);
+    total += n;
+    if (String(row.sector || "").trim() === UNKNOWN_SECTOR) unknown += n;
+  }
+  return { unknown, total };
 }
 
-/** Build an ECharts heatmap option: months on x, sectors on y, trade count as value. */
+/**
+ * Build an ECharts heatmap option: months on x, sectors on y, trade count as value.
+ *
+ * "Unknown" is not a sector. As a row it set the top of the colour scale and
+ * washed out every real one, so the page states its share in words instead.
+ */
 export function buildSectorHeatmapOption(
-  rows: SectorMonthlyRow[],
+  allRows: SectorMonthlyRow[],
 ): Record<string, unknown> | null {
+  const rows = allRows.filter((r) => String(r.sector || "").trim() !== UNKNOWN_SECTOR);
   if (!rows.length) return null;
 
-  const months = [
-    ...new Set(rows.map((r) => monthLabel(r.month)).filter(Boolean)),
-  ].sort();
+  const months = monthRange(rows.map((r) => r.month));
   if (!months.length) return null;
 
   const sectorTotals = new Map<string, number>();
@@ -33,7 +51,7 @@ export function buildSectorHeatmapOption(
 
   const countByKey = new Map<string, number>();
   for (const row of rows) {
-    const month = monthLabel(row.month);
+    const month = monthKey(row.month);
     const sector = String(row.sector || "").trim();
     if (!month || !sector) continue;
     countByKey.set(`${month}\0${sector}`, Number(row.transactions || 0));
@@ -49,20 +67,21 @@ export function buildSectorHeatmapOption(
     }
   }
 
-  const height = Math.max(240, sectors.length * 22 + 80);
+  const height = Math.max(240, sectors.length * 24 + 120);
 
   return {
-    grid: { left: 140, right: 48, top: 16, bottom: 56 },
+    grid: { left: 150, right: 48, top: 16, bottom: 104 },
     xAxis: {
       type: "category",
       data: months,
       splitArea: { show: true },
-      axisLabel: { rotate: months.length > 8 ? 30 : 0 },
+      axisLabel: { rotate: months.length > 8 ? 30 : 0, formatter: formatMonthTick },
     },
     yAxis: {
       type: "category",
       data: sectors,
-      axisLabel: { width: 120, overflow: "truncate" },
+      inverse: true, // most traded sector on top
+      axisLabel: { width: 140, overflow: "truncate" },
       splitArea: { show: true },
     },
     visualMap: {
@@ -97,7 +116,7 @@ export function buildSectorHeatmapOption(
         const triple = params.value as [number, number, number] | undefined;
         if (!triple) return "";
         const [xi, yi, value] = triple;
-        return `${sectors[yi]} · ${months[xi]}: ${value}`;
+        return `${sectors[yi]} · ${formatMonthTick(months[xi])}: ${value}`;
       },
     },
     chartHeight: height,

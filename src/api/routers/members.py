@@ -14,6 +14,7 @@ from typing import Any
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from .._after_disclosure import after_disclosure_payload, cached_payload
 from .._constants import COMMITTEE_SECTOR_MAP
 from .._format import (
     format_disclosed_range,
@@ -222,6 +223,22 @@ def member_committee_relevant(
             date_columns=("transaction_date",),
         ),
     }
+
+
+@router.get("/{member}/after_disclosure")
+def member_after_disclosure(
+    member: str,
+    s: Slice = Depends(get_slice),
+    _user: str = Depends(require_auth),
+) -> dict[str, Any]:
+    """Their shares against the S&P 500, 7 to 90 days after each filing.
+
+    Always the whole history: a shorter period leaves too few filings to judge.
+    """
+    if not s.ready:
+        return {"ready": False, **after_disclosure_payload(s.transactions.iloc[:0], member)}
+    _validate_member(s.transactions, member)
+    return {"ready": True, **cached_payload(s.transactions, member)}
 
 
 _ACTIVITY_TIMELINE_COLUMNS = [

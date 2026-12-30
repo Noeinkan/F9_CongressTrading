@@ -30,6 +30,9 @@ export const COPY = {
     activity: "Activity over time",
     topTickers: "Top tickers by trade count",
     committeeCard: "Committee-relevant trades",
+    afterDisclosure: "After disclosure: would copying them have paid?",
+    afterDisclosureCaption:
+      "Their shares against the S&P 500, counted from the first close after each filing, when anyone could act. All filings, whatever the period above.",
   },
   tickers: {
     kicker: "Tickers",
@@ -51,12 +54,16 @@ export const COPY = {
     coordinated: "Coordinated buying / selling",
     sectorHeatmap: "Sector concentration",
     sectorHeatmapCaption:
-      "Trade counts by GICS sector over time. Darker cells mean more disclosures that month. Recent months may be incomplete due to filing lag.",
+      "Trades per month in each sector; darker means more. S&P companies use their GICS sector, other US shares NASDAQ's own, which is close but not identical. Recent months may be incomplete due to filing lag.",
     callPut: "Call vs put trends",
-    callPutNote: ">1 means more calls than puts that month.",
+    callPutNote:
+      "Above 1: more calls than puts that month. A gap means there were no puts to compare with. Options whose filing does not say call or put are in neither chart.",
+    callPutEmpty: "No option trades marked as call or put in this period. Try a longer one in the top bar.",
     tickerFilter: "Filter call/put chart by ticker (optional)",
     volumeSpikes: "Disclosure spikes",
-    volumeCaption: "≥3 recent disclosures AND recent_per_month ≥ 2× prior_per_month",
+    volumeCaption:
+      "Stocks with at least 3 trades in the lookback window, at twice their earlier monthly pace or more.",
+    volumeEmpty: "No stock was traded at twice its usual pace in this window.",
     volumeSpikeChart: "Top spike ratios",
     bipartisan: "Bipartisan trades",
     bipartisanEmpty:
@@ -71,6 +78,10 @@ export const COPY = {
     sharedTimingCaption:
       "Several politicians trading one stock in the same direction within a short window, compared with how often that stock is normally traded together.",
     sharedTimingEmpty: "No shared-timing clusters became public in this window.",
+    followed: "People you follow",
+    followedCaption:
+      "The people your Telegram alerts cover, why each one is there, and how their stock did against the S&P 500 after they traded. Always the whole history: the period in the top bar does not apply here. Click a result to see and check every trade behind it.",
+    followedEmpty: "Nobody on the list has filed a trade yet.",
     timing: "Who picks good moments",
     timingCaption:
       "Buying low and selling high, on a 0-100 scale: 100 is always the best price around the trade, 0 always the worst, 50 what random days would give.",

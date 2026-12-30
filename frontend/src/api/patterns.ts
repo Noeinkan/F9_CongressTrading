@@ -7,6 +7,9 @@ import type {
   BehaviourBacktestResponse,
   BehaviourParams,
   BehaviourResponse,
+  FollowedHorizon,
+  FollowedResponse,
+  FollowedTradesResponse,
   PatternsCoordinatedTxRow,
   PatternsParams,
   PatternsSummaryResponse,
@@ -71,6 +74,27 @@ export function usePatternsTiming(params: PeriodParams & { ticker?: string }, en
     queryKey: ["patterns", "timing", params],
     queryFn: () => apiFetch<TimingResponse>(`/api/patterns/timing${behaviourSearch(params)}`),
     enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Who the Telegram alerts follow. Whole history: the period filter does not apply. */
+export function usePatternsFollowed() {
+  return useQuery({
+    queryKey: ["patterns", "followed"],
+    queryFn: () => apiFetch<FollowedResponse>("/api/patterns/followed"),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** The trades and prices behind one person's result. */
+export function usePatternsFollowedTrades(member: string, horizon: FollowedHorizon) {
+  return useQuery({
+    queryKey: ["patterns", "followed_trades", member, horizon],
+    queryFn: () =>
+      apiFetch<FollowedTradesResponse>(
+        `/api/patterns/followed/trades?member=${encodeURIComponent(member)}&horizon=${horizon}`,
+      ),
     staleTime: 5 * 60_000,
   });
 }

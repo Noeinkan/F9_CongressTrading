@@ -20,7 +20,8 @@ For CLI commands, data model, and conventions see **AGENTS.md**.
 | `scan_names.py` | Cautious company match for misread names: near-identical to one known name, or no ticker |
 | `scan_store.py` | Saves clean rows in `transactions` (`read_from='scan'`), doubtful ones in `scan_holds`; confirm / discard |
 | `house_ptr_download.py` | House PTR PDF autodownload + local zip extract |
-| `house_ptr_repair.py` | House PTR filing/date repair, duplicate merge, backfill |
+| `house_ptr_repair.py` | House PTR filing/date repair, cut amounts, duplicate merge, backfill |
+| `house_ptr_copies.py` | One House PTR = one document number: recognises a PDF moved to another path, deletes second copies |
 | `member_parties.py` | Legislators map: name → party/state matcher, party backfill + API overlay |
 | `member_states.py` | State + party for PTR-created members (FD metadata by `doc_id`, else legislators map) |
 | `member_names.py` | Filer name for unreadable House PTR headers (FD metadata by `doc_id`); renames doc-number members |
@@ -43,7 +44,8 @@ For CLI commands, data model, and conventions see **AGENTS.md**.
 | `house_coverage.py` | House coverage tracking |
 | `ticker_lookup.py` | Ticker/CUSIP resolution (disclosure heuristics + SEC/Polygon/OpenFIGI) |
 | `sec_company_tickers.py` | Cached SEC `company_tickers.json` name→ticker local lookup |
-| `issuer_enrichment.py` | Issuer metadata enrichment |
+| `issuer_enrichment.py` | Issuer metadata enrichment (stores a sector guessed from the name) |
+| `ticker_sectors.py` | Sector by ticker from `data/ticker_sectors.json`, applied on read and stronger than the stored guess. Rebuild: `scripts/build_ticker_sectors.py` |
 | `polygon_prices.py` | Polygon.io daily bar fetching + cache |
 | `export_csv.py` | CSV export logic |
 
@@ -89,6 +91,8 @@ the dashboard describe a trade identically.
 | `_behaviour_timing.py` | Shared-timing clusters vs the stock's usual overlap (never called coordination) |
 | `_behaviour_backtest.py` | Post-disclosure price moves, flagged vs ordinary |
 | `_behaviour_analytics.py` | Facade + memo shared by page, nightly export and backtest |
+| `_followed_people.py` | "People you follow" on Patterns: the alert list with reasons, results after 90 days and a year, and the trades behind each |
+| `_after_disclosure.py` | "After disclosure" on Members: purchases and sales against SPY from the first close after the filing, with a luck label |
 | `_timing_skill.py` | Timing score per politician: price rank ±45 days around each trade, verdict against chance, move vs SPY |
 | `_signed_amounts.py` | Column-wise signed notional / floor / ceiling (fast path of the per-row rules) |
 | `_share_class.py` | `ticker_key`, `ticker_mask`: `BRK.B` and `BRK-B` are the same ticker |
@@ -186,6 +190,8 @@ the dashboard describe a trade identically.
 | `ScanHolds.tsx` | Review card: confirm or discard doubtful scanned rows |
 | `BehaviourPatterns.tsx` | Patterns cards: unusual for the politician, same stock same time, backtest |
 | `PriceMembersPanel.tsx` | Tickers: price and member lanes on one time axis, member isolation (`charts/priceMembers.ts`) |
+| `AfterDisclosure.tsx` | Members card: would copying this person have paid, 7 to 90 days after disclosure |
+| `FollowedPeople.tsx`, `FollowedWorking.tsx` | People the alerts follow; window with every trade and price behind a result (`utils/followedCheck.ts`: CSV, Yahoo links) |
 | `TimingRanking.tsx`, `TimingScore.tsx` | Timing ranking on Patterns; score badge on Tickers |
 | `PillStrip.tsx` | Horizontal filter/selection pills |
 | `AmountRangeFilter.tsx` | Amount low/high filter control |

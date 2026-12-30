@@ -34,6 +34,7 @@ which keep the detail. What changed when: [CHANGELOG.md](CHANGELOG.md).
 - [ ] 3.6 Copycat returns: hypothetical return of each member's trades vs the S&P 500 <!-- size: M -->
 - [ ] 3.7 Pre-event timing: trades before earnings, FDA decisions, contract awards, markups <!-- size: XL -->
 - [ ] 3.8 Network view of members who trade the same stocks together <!-- size: M -->
+- [x] 3.9 Result after disclosure on each member's page, with a luck label <!-- size: S; done: 2026-12-30 -->
 - [ ] 3.9 Cross-source corroboration: contract awards, lobbying, SEC Form 4 insiders <!-- size: XL -->
 - [ ] 3.10 Behaviour: flag a first trade in a sector the person never traded <!-- size: S; blocked: needs better sector coverage -->
 - [ ] 3.11 Behaviour: very unusual trades as a fifth Telegram event kind <!-- size: S; blocked: a few weeks of nightly files first -->
@@ -49,6 +50,7 @@ which keep the detail. What changed when: [CHANGELOG.md](CHANGELOG.md).
 - [x] 4.4 Finished trades in one file for the SearchForAlpha digest, so no rule is copied there <!-- size: S; done: 2026-12-14 -->
 - [x] 4.5 Share prices refreshed every night <!-- size: S; done: 2026-12-14 -->
 - [x] 4.6 Nightly alerts only about followed people: names, best results, good timing <!-- size: M; done: 2026-12-28 -->
+- [x] 4.7 "People you follow" on Patterns, with every trade behind each result <!-- size: M; done: 2026-12-28 -->
 
 ## 5. Hosting and access <!-- due: 2026-11-30 -->
 

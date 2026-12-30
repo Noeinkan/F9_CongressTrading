@@ -188,6 +188,9 @@ Basta uno di questi tre motivi, e il messaggio dice quale:
   le loro operazioni;
 - **per tempismo**: chi ha un punteggio chiaramente migliore del caso.
 
+La lista e i calcoli si vedono in **Patterns > People you follow**: un clic su un
+risultato apre tutte le operazioni e i prezzi usati.
+
 Gli ultimi due si ricalcolano una volta al mese e contano solo chi ha depositato
 qualcosa nell'ultimo anno. Obbligazioni e fondi restano fuori; le operazioni di
 oltre 90 giorni fa sono contate, non elencate. Il digest settimanale riporta i

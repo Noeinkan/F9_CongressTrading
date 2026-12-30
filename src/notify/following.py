@@ -37,9 +37,10 @@ logger = logging.getLogger(__name__)
 
 STATE_KEY = "followed_ranking"
 
-#: Nancy Pelosi, then the ten best 2025 portfolios as estimated by Unusual
-#: Whales. Some rarely file a trade: they cost nothing until they do. A surname
-#: alone is used where the first name varies between sources.
+#: Nancy Pelosi, then the best 2025 portfolios as estimated by Unusual Whales.
+#: Some rarely file a trade: they cost nothing until they do. A surname alone is
+#: used where the first name varies between sources. Dwight Evans, tenth there,
+#: was taken off on 28 Dec 2026: his own trades trail the S&P 500 by 19%.
 DEFAULT_NAMES: tuple[str, ...] = (
     "Nancy Pelosi",
     "Warren Davidson",
@@ -51,7 +52,6 @@ DEFAULT_NAMES: tuple[str, ...] = (
     "Rick Scott",
     "Michael Guest",
     "McClintock",
-    "Dwight Evans",
 )
 
 #: Someone who has filed nothing for a year has probably left Congress and

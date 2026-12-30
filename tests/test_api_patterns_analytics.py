@@ -12,9 +12,11 @@ from src.api._patterns_analytics import (
     committee_relevant_trades,
     committee_relevance_coverage,
     coordinated_pattern_transactions,
+    dated_trades,
     detect_coordinated_trades,
     member_ticker_breakdown,
     member_transactions,
+    newest_trade_date,
     score_committee_relevance,
     sector_monthly,
     summarize_committee_relevance,
@@ -244,6 +246,54 @@ def test_volume_anomalies_spike_ratio():
     assert len(spark) >= 2
     assert all("month" in point and "value" in point for point in spark)
     assert sum(int(point["value"]) for point in spark) == 4
+
+
+def _frame_with_a_2028_typo() -> pd.DataFrame:
+    """Two parties buying one stock three times, plus one trade dated after its own filing."""
+    base = _sample_frame().iloc[0].to_dict()
+    rows = [
+        {**base, "member": "Alice", "party": "D", "transaction_date": pd.Timestamp("2024-05-01")},
+        {**base, "member": "Bob", "party": "R", "transaction_date": pd.Timestamp("2024-06-01")},
+        {**base, "member": "Bob", "party": "R", "transaction_date": pd.Timestamp("2024-06-10")},
+        {**base, "ticker": "SBAC", "transaction_date": pd.Timestamp("2100-02-23")},
+    ]
+    frame = pd.DataFrame(rows)
+    frame["filing_date"] = pd.Timestamp("2024-06-20")
+    return frame
+
+
+def test_one_impossible_date_does_not_empty_the_recent_windows():
+    """A 2028 typo moved every "last 90 days" window past the real trades."""
+    frame = _frame_with_a_2028_typo()
+    assert newest_trade_date(frame) == pd.Timestamp("2024-06-10")
+    assert set(detect_coordinated_trades(frame, window_days=90)["ticker"]) == {"AAPL"}
+    assert set(bipartisan_tickers(frame, window_days=90)["ticker"]) == {"AAPL"}
+    assert set(volume_anomalies(frame, recent_days=90)["ticker"]) == {"AAPL"}
+    drill = coordinated_pattern_transactions(frame, ticker="AAPL", pattern="Coordinated buy")
+    assert len(drill) == 3
+
+
+def test_impossible_dates_are_left_out_of_the_monthly_charts():
+    frame = _frame_with_a_2028_typo().assign(sector="Technology")
+    assert sector_monthly(frame)["month"].max() == pd.Timestamp("2024-06-01")
+
+
+def test_a_past_date_after_its_filing_does_not_move_the_window():
+    frame = _frame_with_a_2028_typo()
+    frame.loc[3, "transaction_date"] = pd.Timestamp("2025-02-23")
+    assert newest_trade_date(frame) == pd.Timestamp("2024-06-10")
+
+
+def test_newest_trade_date_without_any_possible_date():
+    frame = _frame_with_a_2028_typo().iloc[[3]]
+    assert pd.isna(newest_trade_date(frame))
+    assert dated_trades(frame).empty
+    assert volume_anomalies(frame).empty
+
+
+def test_unknown_sector_does_not_count_as_covered():
+    frame = pd.DataFrame({"member": ["Alice", "Alice"], "sector": ["Energy", "Unknown"]})
+    assert committee_relevance_coverage(frame, {"alice": ["Budget"]})["sector_coverage_pct"] == 50.0
 
 
 def test_sector_monthly_counts():

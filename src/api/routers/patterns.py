@@ -9,7 +9,7 @@ thin shell that calls them and serializes the result.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from .._behaviour_analytics import backtest_payload, behaviour_payload
 from .._behaviour_baseline import BehaviourThresholds
 from .._constants import COMMITTEE_SECTOR_MAP
+from .._followed_people import followed_payload, followed_trades_payload
 from .._patterns_analytics import (
     bipartisan_tickers,
     call_put_monthly,
@@ -348,6 +349,27 @@ def timing(
     frame = s.transactions if s.ready else s.transactions.iloc[:0]
     symbol = (ticker or "").strip().upper() or None
     return {"ready": s.ready, **timing_payload(frame, allowed_index=s.filtered.index, ticker=symbol)}
+
+
+@router.get("/followed")
+def followed(
+    s: Slice = Depends(get_slice),
+    _user: str = Depends(require_auth),
+) -> dict[str, Any]:
+    """Who the Telegram alerts follow, why, and how their trades did. Whole history."""
+    return {"ready": s.ready, **followed_payload(s.transactions if s.ready else s.transactions.iloc[:0])}
+
+
+@router.get("/followed/trades")
+def followed_trades(
+    member: str = Query(..., min_length=1, max_length=200, description="Member full name."),
+    horizon: Literal["90", "365"] = Query("90", description="Days after the trade."),
+    s: Slice = Depends(get_slice),
+    _user: str = Depends(require_auth),
+) -> dict[str, Any]:
+    """The trades and prices behind one person's result against the S&P 500."""
+    frame = s.transactions if s.ready else s.transactions.iloc[:0]
+    return {"ready": s.ready, **followed_trades_payload(frame, member, int(horizon))}
 
 
 @router.get("/committee_relevant")

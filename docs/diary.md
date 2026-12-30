@@ -60,7 +60,7 @@ date with today before trusting a refresh.
 
 ### 26 Dec 2026: errors that are in the filings or still open
 - More than half of the House trades in the local copy leave the owner box empty. The page says "Not stated", never "Self".
-- One trade is dated February 2028, probably a typing error in the filing. It was left as filed.
+- One trade is dated February 2028, probably a typing error in the filing. It was left as filed (and broke Patterns: see 28 Dec).
 - One member appears under two spellings, so has two separate scores. Not fixed.
 
 ### 27 Dec 2026: six more ways of copying Congress
@@ -94,3 +94,65 @@ Published work disagrees: one paper finds leaders far ahead after taking the pos
 the market since 2012. No charge for insider trading against her is known, and prices cannot show it either way. Her term
 ends in January 2027. **So:** Telegram now follows a list of people, as something to look at. Not proven as a rule to copy.
 Our 90-day measure missed her because she holds for longer, and options marked `[OP]` were read as shares (fixed).
+
+### 28 Dec 2026: a first place that is one Bitcoin bet
+Seen while building the page that shows the trades behind each followed person (local copy of the data). David McCormick
+is first on results after 90 days (+6.9%), but 22 of his 28 counted purchases are the same Bitcoin fund, BITB. After a
+year the same trades are at −32.2%. The ranking counts trading days, not different ideas, so one repeated purchase looks
+like a record. Nancy Pelosi comes out at +0.2% after a year because purchases (+12.4%) and sales (−14.3%) cancel out. That
+is not the +28 points of the entry above, which counts from disclosure, on purchases only, some of them options.
+Her figure was redone from the page's CSV and again with freshly downloaded Yahoo prices: +0.24% both times.
+**So:** open the trades before trusting a place in the ranking. The rule for the list was not changed.
+
+### 28 Dec 2026: one wrong date emptied three tables, and seven trades in ten had no sector
+The trade dated February 2028, left as filed two days earlier, was the newest date in the data, so "the last 90 days"
+began in November 2027. On "All time", Patterns showed no spikes, no bipartisan and no coordinated trades. Without it the live
+data gives 61, 110 and 176. Separately, 71.5% of the 70,212 live trades had sector "Unknown", because the sector was guessed
+from words in the name, and some guesses were wrong: Alphabet was a bank for its "Capital Stock". Read from the ticker, 10.4%
+are unknown: unlisted companies, crypto, foreign and delisted shares. **So:** never take the newest date in the filings as
+"today", and an empty table must say why it is empty.
+**Still open:** on "All time" the usual pace of a stock is averaged from 2015, but almost all the data starts in 2023. The
+earlier pace comes out too low, and spikes too many (61, against 17 on one year). 165 of the 697 option trades do not say call or
+put, and are in neither chart.
+
+### 28 Dec 2026: three rows in ten on the live site are the same filing stored twice
+Asked whether Gilbert Cisneros's AppLovin trades were missing. None of the five in question is: the fault is the opposite. The live
+database holds 1,381 House filings twice, once under a PC path (`C:\Users\...`) and once under the server path, because a filing
+is recognised by its path as well as its number. That is 21,150 of 70,212 rows; 47% of the rows filed in 2025, none among trades
+of the last 90 days. A further 1,166 lines are identical inside one filing; some may be real separate lots. For Cisneros,
+AppLovin has 29 rows for 17 trades; filing 20030634 shows one purchase in the PDF and three in the database. The PC copy has no
+filing stored twice, but it repeats some lines. In the code only the cumulative chart of a ticker's page and the timing score
+remove repeats: other counts and sums include them. Separately, 3,656 amounts that wrap onto a second line in the PDF lost their
+upper figure ("$15,001 - $50,000" is stored as "$15,001"), so sums are too low there. **So:** count a filing by its number, never
+by its path. Some tickers guessed from a name are also wrong: Merck & Co. became MKKGY, the German Merck, and a few bonds became
+shares.
+**Repaired on 29 Dec 2026:** 1,587 second copies deleted from the live database (206 of them had no trades): 70,212 rows became
+49,062, and no filing number was lost. The two copies were not merged. In 155 filings the PC copy had 1,056 lines the server's
+did not, and none is in the PDFs: they were older misreadings ("SP ServiceNow", with the code for spouse left in the name). The
+server's copy matches 3,833 of 3,836 lines. 1,963 cut amounts were completed. Totals from before this date are too high, above all
+for 2025.
+**30 Dec 2026:** 439 more rows repeated a line on the same page of the same filing. Counted in the PDFs, 414 were not printed that
+often and were deleted: 13 filings had been read a second time in early July. Cause: a line with no date starts a nightly repair,
+which rewrote the rows' fingerprints without the document's, so the next read took them for new. Fixed.
+Then 296 rows looked like one trade under two names ("Alphabet Inc. - Class A Common" beside the full name). **That guess was wrong:**
+all 1,694 text filings were read again and nearly all of those trades are printed twice, with the name wrapped differently. Only 20
+rows, in 2 filings, were surplus and were deleted. The live database now has 48,631 trades.
+The same reading showed the opposite fault: the reader removed equal lines on a page, and all 177 it removed are really printed, one
+per trust or account. It no longer does. **So:** rows that look alike are a repeat only if the PDF prints fewer of them.
+**Still open:** about 230 printed trades, in some 110 filings, are missing from the live database until those filings are read again
+with the new reader. And the wrong tickers.
+
+### 28 Dec 2026: Gilbert Cisneros's trades show no edge after disclosure
+23 filings from February 2025, each share counted once per filing, from the first close after disclosure, against SPY. Purchases
+after costs: −0.61% at 7 days, +0.08% at 30, +1.15% at 60, −0.23% at 90; none is distinguishable from luck, and about half of
+the shares beat SPY. What he sold did slightly worse than SPY afterwards, also within luck. He has said that a financial adviser
+makes all the decisions. AppLovin alone, 90 days after disclosure, went from +71 to −44 points against SPY. A second, independent
+calculation agrees. **So:** a buy-low, sell-high look on one chart is not a signal. A true gain under about 3% could still go
+unseen. Rules in F2's `scripts/lab/member_after_disclosure.py`, figures in F2's research log.
+
+### 30 Dec 2026: the politicians who "stand out" are as many as luck gives
+The Cisneros test is now a card on every member's page. Run on everyone, it gives a figure for 72 of 249 people: 437 results, of
+which 8 pass (t of 3 or more, both halves positive). With random numbers in place of returns and the same number of filings, about
+7.5 pass. Four of the 8 rest on fewer than 12 filing days, where the test is weakest. The random numbers are independent and
+well behaved; real returns are not, so luck may give more. For Cisneros the card differs from the study by up to 0.2 points: same
+trades, but prices for 15 more purchases. **So:** the card never says "good", only "stands out", and it states this count.

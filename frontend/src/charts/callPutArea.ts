@@ -1,5 +1,6 @@
 import { formatMonthTick } from "@/utils/format";
 
+import { monthKey, monthRange } from "./months";
 import { DIRECTION_COLOR } from "./palette";
 
 export type CallPutMonthlyRow = {
@@ -10,17 +11,15 @@ export type CallPutMonthlyRow = {
 
 export function buildCallPutAreaOption(rows: CallPutMonthlyRow[]): Record<string, unknown> | null {
   if (!rows.length) return null;
-  const months = [...new Set(rows.map((r) => r.month ?? "").filter(Boolean))].sort();
-  const callData = months.map((m) => {
-    const row = rows.find((r) => r.month === m && r.option_side === "Call");
-    return row?.transactions ?? 0;
-  });
-  const putData = months.map((m) => {
-    const row = rows.find((r) => r.month === m && r.option_side === "Put");
-    return row?.transactions ?? 0;
-  });
+  const months = monthRange(rows.map((r) => r.month));
+  const countOf = (side: string) =>
+    months.map(
+      (m) => rows.find((r) => monthKey(r.month) === m && r.option_side === side)?.transactions ?? 0,
+    );
+  const callData = countOf("Call");
+  const putData = countOf("Put");
   return {
-    grid: { left: 48, right: 24, top: 24, bottom: 48 },
+    grid: { left: 48, right: 24, top: 40, bottom: 56 },
     xAxis: { type: "category", data: months, axisLabel: { formatter: formatMonthTick } },
     yAxis: { type: "value", name: "Transactions" },
     legend: { bottom: 0 },
