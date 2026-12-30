@@ -27,9 +27,9 @@ Also approved on 30 Dec 2026, before any return:
 11. **Shares with no price** are looked up in the dataset of past S&P 500 members (`sp500-data`, F2's `docs/engine/data-vendors.md`).
     Those still without one are counted and stated with the result, never dropped in silence.
 
-## Proposed on 30 Dec 2026, waiting for the owner's yes
+## Inputs, models and tries, approved on 30 Dec 2026
 
-Nothing is scored before that yes, and nothing below changes after it. The formulas are on the study's page, SearchForAlpha
+Approved before anything was scored. Nothing below changes from here on. The formulas are on the study's page, SearchForAlpha
 `/lab/study/learning-from-congress`.
 
 - **Result to predict**: the share's 60-day return minus the average of the 20 S&P 500 members of that day closest in beta and
@@ -45,6 +45,21 @@ Nothing is scored before that yes, and nothing below changes after it. The formu
   purchases, nothing off for sales (they only say what to avoid).
 - **To pass**: t 3.00, or more if the best of four tries on shuffled results reaches more by chance 1 time in 20; above zero in both
   periods; and better than the control with t 2.
+
+### Details of the calculation, written down before the first score
+
+- **Entry and exit**: the first close after the filing day, and the first close 60 calendar days or more after that one. A share that
+  stops trading in between is closed at its last price, and counted.
+- **Locked years**: no result is worked out for a case filed from 1 Jan 2021 to 31 Dec 2023, nor for one whose 60 days run past
+  31 Dec 2020. What was *disclosed* in those years, and the prices, only feed the inputs of later cases ("first time on this share",
+  volatility), as they were public by then. A person's record skips those years, because it is made of results.
+- **Taught again each calendar year**, purchases and sales apart, on cases closed at least 5 days before the year starts.
+- **Inputs are put on one scale** with the average and spread of the cases taught on, cut at 3 spreads. A missing one counts as average.
+- **The cutoff** for the best third comes from the forecasts of the 12 calendar months before, each made by the model of its own year.
+- **A month** is the month of filing. A month with no chosen case is left out and counted.
+- **t**: Newey-West over 2 months, never linking 2020 to 2024. The bar is the larger of 3 and what the best of the four tries reaches 1
+  time in 20 when results are shuffled among the shares of the same month and the models taught again.
+- **Fake data** uses the real cases and inputs with made-up results: no gain, then a planted one of known size.
 
 A limit to state with any result: 2023 is not untouched. Earlier studies here already looked at results from May 2023.
 
