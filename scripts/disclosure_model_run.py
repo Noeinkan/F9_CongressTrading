@@ -29,7 +29,6 @@ sys.path[:0] = [str(REPO), str(REPO / "scripts")]
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from house_history_cases import RENAMED  # noqa: E402
 from src import disclosure_model as dm  # noqa: E402
 
 PRICED = {"Yahoo", "Yahoo, later symbol", "past S&P 500 members"}
@@ -41,7 +40,6 @@ PLANTED = (0.01, 0.02, 0.03, 0.04, 0.06)
 def read_cases(folder: Path) -> pd.DataFrame:
     cases = pd.read_csv(folder / "cases.csv", dtype={"doc_id": str, "price_series": str}, keep_default_na=False, na_values=[""],
                         parse_dates=["filing_date", "first_trade", "last_trade"])
-    cases["share"] = cases["symbol"].map(lambda s: RENAMED.get(s, s))
     cases["priced"] = cases["price_source"].isin(PRICED)
     past = cases["price_source"] == "past S&P 500 members"
     cases["series"] = cases["price_series"].where(past, "y:" + cases["price_series"].fillna(""))
@@ -99,6 +97,12 @@ def prepare(archive: Path, out: Path) -> None:
     print(json.dumps(facts, indent=1))
 
 
+def digest(out: Path) -> str:
+    """Which cases, inputs and code a bar belongs to."""
+    files = (out / "cases.parquet", out / "inputs.parquet", REPO / "src" / "disclosure_model.py")
+    return hashlib.sha256(b"".join(hashlib.sha256(f.read_bytes()).digest() for f in files)).hexdigest()
+
+
 def load(out: Path) -> dm.Table:
     return dm.Table(pd.read_parquet(out / "cases.parquet"), pd.read_parquet(out / "inputs.parquet"))
 
@@ -153,7 +157,7 @@ def fake(out: Path, runs: int, planted: int, workers: int) -> None:
     def passed(t: dict) -> bool:
         return bool(t["t"] >= bar and min(t["halves"]) > 0 and t["control"] is not None and t["control"] >= dm.T_CONTROL)
 
-    summary = {"runs": runs, "best of four, 95%": float(np.quantile(best, 0.95)), "bar": bar,
+    summary = {"cases": digest(out), "runs": runs, "best of four, 95%": float(np.quantile(best, 0.95)), "bar": bar,
                "luck passes": float(np.mean([any(passed(t) for t in r["tries"]) for r in luck])),
                "luck reaches the bar": float(np.mean(best >= bar)),
                "planted": [{"gain": g, "found": float(np.mean([any(passed(t) for t in r["tries"]) for r in rows if r["planted"] == g])),
@@ -168,7 +172,10 @@ def score(out: Path) -> None:
         raise SystemExit("run the fake data first: the bar comes from it")
     if (out / "result.json").exists():
         raise SystemExit("already scored: the real results are looked at once")
-    bar, table = json.loads((out / "fake.json").read_text())["bar"], load(out)
+    made_up = json.loads((out / "fake.json").read_text())
+    if made_up["cases"] != digest(out) or made_up["runs"] < 500:
+        raise SystemExit("the fake data was run on other cases, or too few times: run it again")
+    bar, table = made_up["bar"], load(out)
     rows, by_month, forecast = [], [], table.cases[["member", "symbol", "side", "filing_date", "ret", "peers", "y"]].copy()
     for model, side in dm.TRIES:
         got = dm.score(table, table.y, model, side)

@@ -7,7 +7,7 @@ Reads trades.csv (scripts/house_history_archive.py) and sp500-data/prices.parque
   cases.csv        one row per case, with where its price comes from
   funnel.json      how many rows each cleaning step removed, and the price coverage per year
   prices/<S>.json  Yahoo's daily closes, adjusted, up to the last day before the locked years
-No return is computed here. The first archive's prices stop at 31 Dec 2020. The later one holds 2021 to 2023 too, because
+No result is worked out here. The first archive's prices stop at 31 Dec 2020. The later one holds 2021 to 2023 too, because
 what was disclosed then, and how calm a share was, was known by 2024; src/disclosure_model.py works out no result for cases of
 those years. Can be stopped and started again.
 """
@@ -39,7 +39,7 @@ NEAR_DAYS = 7
 #: are not here: the buyer's price is not the price of the share that was held.
 RENAMED = {
     "FB": "META", "UTX": "RTX", "ANTM": "ELV", "WLP": "ELV", "PCLN": "BKNG", "BBT": "TFC", "ABC": "COR", "COH": "TPR", "KORS": "CPRI",
-    "CTL": "LUMN", "HCP": "DOC", "PEAK": "DOC", "HRS": "LHX", "SYMC": "GEN", "TMK": "GL", "WYN": "TNL", "DISCA": "WBD", "VIAC": "PARA",
+    "CTL": "LUMN", "HCP": "DOC", "PEAK": "DOC", "HRS": "LHX", "SYMC": "GEN", "TMK": "GL", "WYN": "TNL", "DISCA": "WBD",
     "FISV": "FI", "BLL": "BALL", "CREE": "WOLF", "GPS": "GAP", "JEC": "J", "LB": "BBWI", "PKI": "RVTY", "RDS.A": "SHEL", "RDS.B": "SHEL",
     "MYL": "VTRS", "CCE": "CCEP", "TOT": "TTE", "ADS": "BFH", "IIVI": "COHR", "HFC": "DINO", "WLTW": "WTW", "CDAY": "DAY",
     "SQ": "XYZ", "FLT": "CPAY", "SNE": "SONY", "HHC": "HHH", "ETE": "ET", "WGP": "WES", "CLNC": "BRSP", "MMC": "MRSH", "BK": "BNY",
@@ -51,6 +51,18 @@ RENAMED_IN_PLACE = {
     "GSK", "RBA", "MD", "FTAI", "JGCCY", "TRP", "DNOW", "NNN", "MSTR", "WAFD", "UHAL", "CXW", "MDRX", "AGNC", "ICL", "DIN", "ASX",
     "NTTYY", "MURGY", "RDEIY", "BLX", "YAHOY", "FINMY", "CTTAY",
 }
+#: A symbol that changed hands while both sources kept one company's history under it. (symbol, name as printed, whose prices to
+#: use: a series of the past members' file, a symbol on Yahoo after "y:", or none). Found by a second reviewer before the first score.
+PASSED_ON = [
+    ("DD", r"DU ?PONT DE NEMOURS AND", "DD-201708"), ("JCI", r"JOHNSON CONTROLS,? INC", "JCI-201609"), ("CB", r"CHUBB CORP", "CB-201601"),
+    ("AGN", r"ALLERGAN,? INC", "AGN-201503"), ("IR", r"INGERSOLL-RAND P", "y:TT"), ("LB", r"LANDBRIDGE", "y:LB"), ("BBT", r"BEACON", "y:BBT"),
+    ("FI", r"FISERV", "y:FISV"), ("WES", r"WESTERN GAS PARTNERS", ""), ("WTW", r"WEIGHT WATCHERS", ""), ("COHR", r"COHERENT,? INC", ""),
+    ("COR", r"CORESITE", ""), ("P", r"PANDORA", ""), ("EXE", r"CREXENDO", ""), ("GOLD", r"BARRICK", ""), ("DOC", r"PHYSICIANS REALTY", ""),
+]
+#: Match Group was spun off under its parent's old symbol: the same name on both sides of this day.
+MTCH_FROM = "2020-07-01"
+#: The two sources may differ by this much on a day. More, and one of them has a wrong adjustment: the price cannot be trusted.
+DAY_GAP = 0.02
 _FILLER = {"INC", "CORP", "CORPORATION", "COMPANY", "CO", "LTD", "PLC", "THE", "CLASS", "COMMON", "STOCK", "GROUP", "HOLDINGS", "HOLDING",
            "SHARES", "ORDINARY", "AND", "OF", "TRUST", "NEW", "SA", "NV", "AG", "LP", "LLC", "ADR", "INTERNATIONAL", "AMERICAN", "UNITED"}
 
@@ -100,6 +112,20 @@ def yahoo(folder: Path, symbol: str, first: str, last: str) -> dict:
     return out
 
 
+def passed_on(symbol: str, asset: str, filed: str) -> str | None:
+    """Whose prices a changed symbol needs; None when it never changed hands."""
+    if symbol == "MTCH" and filed < MTCH_FROM:
+        return ""
+    return next((series for s, name, series in PASSED_ON if s == symbol and re.search(name, plain(asset))), None)
+
+
+def worst_day(a: pd.Series, b: pd.Series, filed: str) -> float:
+    """The largest difference between two sources in one day's move, over the days the inputs and the result read."""
+    day = pd.Timestamp(filed)
+    both = pd.concat([a, b], axis=1, join="inner").loc[day - pd.Timedelta(days=375): day + pd.Timedelta(days=75)].pct_change(fill_method=None)
+    return float((both.iloc[:, 0] - both.iloc[:, 1]).abs().max()) if len(both) > 1 else 0.0
+
+
 def trades_near(days: list[str], filed: str) -> bool:
     """A close after the filing day, within a week."""
     i = bisect.bisect_right(days, filed)
@@ -115,23 +141,35 @@ def main() -> int:
     root, (first, last), began = args.root, args.prices, time.time()
     cases, funnel = clean(pd.read_csv(root / "trades.csv", dtype=str))
     (root / "prices").mkdir(exist_ok=True)
-    symbols = sorted(set(cases["symbol"]) | {RENAMED[s] for s in set(cases["symbol"]) & set(RENAMED)} | {"SPY"})
+    symbols = sorted(set(cases["symbol"]) | {RENAMED[s] for s in set(cases["symbol"]) & set(RENAMED)} | {"SPY", "TT", "FISV"})
     print(f"{len(cases)} cases, {len(symbols)} symbols", flush=True)
     with ThreadPoolExecutor(6) as pool:
         got = dict(zip(symbols, pool.map(lambda s: yahoo(root / "prices", s, first, last), symbols), strict=True))
     refused = [s for s in symbols if got[s].get("refused")]
     print(f"Yahoo answered, {len(refused)} refused, {time.time() - began:.0f} s", flush=True)
 
-    past = pd.read_parquet((args.past or root / "sp500-data") / "prices.parquet", columns=["date", "ticker"],
+    past = pd.read_parquet((args.past or root / "sp500-data") / "prices.parquet", columns=["date", "ticker", "adj_close"],
                            filters=[("date", ">=", pd.Timestamp(first)), ("date", "<=", pd.Timestamp(last))])
     past_days = {t: sorted(d.dt.strftime("%Y-%m-%d")) for t, d in past.groupby("ticker")["date"]}
+    past_close = {t: pd.Series(d["adj_close"].to_numpy(), index=pd.DatetimeIndex(d["date"])).sort_index() for t, d in past.groupby("ticker")}
+    close = {s: pd.Series(g["closes"], index=pd.to_datetime(g["days"]), dtype=float) for s, g in got.items() if g["days"]}
     by_symbol: dict[str, list[str]] = {}
     for name in past_days:
         by_symbol.setdefault(re.sub(r"-\d{6}$", "", name).replace("-", "."), []).append(name)
 
-    source, series, kind = [], [], []
+    source, series, kind, share = [], [], [], []
     for symbol, filed, asset in cases[["symbol", "filing_date", "asset"]].itertuples(index=False):
         later, own = RENAMED.get(symbol), got[symbol]
+        whose = passed_on(symbol, asset, filed)
+        if whose is not None:
+            name, near = whose.removeprefix("y:"), False
+            if whose:
+                near = trades_near(got.get(name, own)["days"] if whose.startswith("y:") else past_days.get(name, []), filed)
+            source.append(("Yahoo" if whose.startswith("y:") else "past S&P 500 members") if near else "no price")
+            series.append(name if near else ""); kind.append("EQUITY" if near else "")
+            share.append("FI" if symbol == "FI" else name if whose.startswith("y:T") else f"{symbol}, {words(asset) and sorted(words(asset))[0]}")
+            continue
+        share.append(later or symbol)
         dead = next((n for s in (symbol, later) for n in by_symbol.get(s, []) if trades_near(past_days[n], filed)), None)
         if later and trades_near(got[later]["days"], filed):
             source.append("Yahoo, later symbol"); series.append(later); kind.append(got[later]["kind"])
@@ -143,7 +181,14 @@ def main() -> int:
             source.append("another company's symbol?"); series.append(symbol); kind.append(own["kind"])
         else:
             source.append("no price"); series.append(""); kind.append("")
-    cases["price_source"], cases["price_series"], cases["kind"] = source, series, kind
+    cases["price_source"], cases["price_series"], cases["kind"], cases["share"] = source, series, kind, share
+    gaps = []
+    for i, where, name, filed in cases[["price_source", "price_series", "filing_date"]].itertuples():
+        twin = next((n for n in by_symbol.get(name, []) if trades_near(past_days[n], filed)), None) if where.startswith("Yahoo") else None
+        gap = worst_day(close[name], past_close[twin], filed) if twin else 0.0
+        if gap > DAY_GAP:
+            gaps.append((name, filed, round(gap, 3)))
+            cases.at[i, "price_source"] = "two sources disagree"
     fund = cases["kind"].isin(["ETF", "MUTUALFUND", "INDEX", "MONEYMARKET"])
     funnel.append({"step": "Funds recognised only by Yahoo", "removed": int(fund.sum()), "left": int((~fund).sum())})
     cases = cases[~fund]
@@ -155,6 +200,7 @@ def main() -> int:
     for f in funnel:
         print(f"{f['left']:6d}  -{f['removed']:<6d} {f['step']}")
     print(per_year.to_string())
+    print("two sources disagree", len(gaps), sorted({(n, g) for n, _, g in gaps}))
     for label in ("no price", "another company's symbol?"):
         part = cases[cases["price_source"] == label]
         print(label, len(part), [(s, n, part.loc[part["symbol"] == s, "asset"].iloc[0][:28], got[s]["name"][:24]) for s, n in part["symbol"].value_counts().head(45).items()])

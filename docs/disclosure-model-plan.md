@@ -107,17 +107,23 @@ source is public.
 | Dated after their own filing | 35 | 22,473 |
 | Same person, filing day, share and side, joined | 4,140 | 18,333 |
 | Funds recognised only by Yahoo | 34 | 18,299 |
-| No price that can be trusted | 2,372 | **15,927** |
+| No price that can be trusted | 2,447 | **15,852** |
 
-- **15,927 cases have a price, 87%**: 7,887 purchases and 8,040 sales, 154 people, 1,715 shares. The ten most active people make 49%.
+- **15,852 cases have a price, 87%**: 7,851 purchases and 8,001 sales, 154 people, 1,708 shares. The ten most active people make 49%.
 - `sp500-data` gives back part of the companies that left the market. Still missing are mostly companies that were bought and energy
   partnerships.
 - **A symbol can belong to another company today**, so Yahoo's company name is compared with the name in the filing. B, RBC and CCC,
   among others, count as no price for this reason.
+- **Corrected before the first score, 1 Jan 2027.** A second agent recomputed every result and found the arithmetic right and no use of
+  later knowledge, but 55 results with another company's price: Yahoo keeps one history under a symbol that changed hands (old DuPont
+  showed Dow's, Johnson Controls showed Tyco's). They now use the right company's prices, or count as no price. 84 more cases count as
+  no price because Yahoo and the past-members file differ by over 2 points on some day, usually a spin-off.
+- **Known and left alone**: for about 1 result in 80, one of the 20 lookalikes is the same company's other share class (GOOG and
+  GOOGL). It pulls the result slightly towards zero.
 - Filings after about 30 Oct 2020 have no 60-day result before the locked years, so they teach nothing.
 
 **The newer years**, same reader and cleaning, in `/opt/congress-history/later`: 2,766 electronic filings of 2021-2026, 31,172 trades.
-Two other counts of the printed lines give 31,172 as well. They leave 19,936 cases, 18,993 with a price (95%).
+Two other counts of the printed lines give 31,172 as well. They leave 19,936 cases, 18,973 with a price (95%).
 
-Results exist for 15,164 cases of 2014-2020 and 9,412 of 2024-2026. Lookalikes' prices end on 30 Nov 2026, so filings after the end
+Results exist for 15,091 cases of 2014-2020 and 9,408 of 2024-2026. Lookalikes' prices end on 30 Nov 2026, so filings after the end
 of September 2026 are too recent. Steps and code: `scripts/disclosure_model_run.py`, `src/disclosure_model.py`.
