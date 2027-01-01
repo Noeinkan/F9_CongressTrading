@@ -71,5 +71,5 @@ The first plan, for the parts still valid: [SIGNALS_AGENT_PLAN.md](SIGNALS_AGENT
 - [x] 6.4 Experiment: can a model learn from disclosures? No, 0 of 4 tries on 1 Jan 2027: [docs/disclosure-model-plan.md](docs/disclosure-model-plan.md) <!-- size: L -->
 - [x] 6.5 AI writer: settings, client, prompt, validator (`src/signals/writer.py`) <!-- size: M -->
 - [x] 6.6 `signals-report` CLI and tests, with a fixed text when the AI does not answer <!-- size: M -->
-- [ ] 6.7 Put the summary in the weekly digest, not in a new message. Built, switched off: needs `GEMINI_API_KEY` and `CONGRESS_NOTIFY_DIGEST_SUMMARY=ai` on the server <!-- size: S -->
+- [x] 6.7 Put the summary in the weekly digest, not in a new message. On since 1 Jan 2027 (`CONGRESS_NOTIFY_DIGEST_SUMMARY=ai` on the server) <!-- size: S -->
 - [ ] 6.8 Groups and changes of habit found by a model (who buys the same things, sectors warming up), as content for the summary; describes, does not predict <!-- size: M -->
