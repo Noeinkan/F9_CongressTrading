@@ -183,3 +183,12 @@ Cleaning removes trades without a symbol, options, bonds, funds and corrections,
 has a price. **A trap found on the way:** some symbols belong to another company today (B, RBC, CCC), so a price alone proves nothing;
 the company's name must match too. **Still missing:** 2,372 cases without a price, mostly companies that were bought. No return has been
 looked at. Every step in [disclosure-model-plan.md](disclosure-model-plan.md).
+
+### 1 Jan 2027: a model taught on disclosures learns nothing that pays
+Two simple models were taught on the House's disclosures since 2014 and judged on 2018-2020 and 2024-2026. None of four tries passes:
+the best makes +0.39% in 60 days (t 0.84, 3 needed), and the same model without the Congress data makes +0.46%. The test would have
+found a gain of 3% in 60 days 86% of the time, but one of 2% only 28%. A second agent's own code gives identical figures.
+**A trap found before the score:** Yahoo keeps one price history under a symbol that changed hands. Old DuPont showed Dow's prices and
+Johnson Controls showed Tyco's: 55 results had the wrong company. Comparing names is not enough, because the merged company often keeps
+the name. **So:** have the data checked by someone else before looking at a result, and compare two price sources.
+Rules and tables in [disclosure-model-plan.md](disclosure-model-plan.md).

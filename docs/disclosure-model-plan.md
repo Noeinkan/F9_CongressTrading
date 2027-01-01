@@ -6,6 +6,28 @@ One experiment, approved on 30 Dec 2026 before any return was looked at. It repl
 **Expected answer: more likely no than yes.** Copying Congress has not paid in any test so far ([diary](diary.md)), and two
 learned models on prices alone lost in all 8 tries (F2, menu 7). What has not been tried is a model that reads the disclosures.
 
+## Result, 1 Jan 2027: no
+
+None of the four tries passes. 24,499 cases have a result; 18,143 of them were judged, over 67 months of filing.
+
+| Try | In 60 days | t | 2018-2020 | 2024-2026 | Same model, prices only | t of the lead |
+|---|---|---|---|---|---|---|
+| Straight line, purchases | +0.13% | 0.23 | +0.70% | -0.46% | -0.17% | 0.81 |
+| Trees, purchases | +0.39% | 0.84 | +0.79% | -0.03% | +0.46% | -0.15 |
+| Straight line, sales | -0.05% | -0.11 | -0.96% | +0.89% | -0.45% | 0.78 |
+| Trees, sales | -0.67% | -0.97 | -1.69% | +0.39% | -0.01% | -1.07 |
+
+Purchases are after 0.40%. For sales the sign is turned round: above zero, avoiding the share was right.
+
+- **What the test can see.** With a gain hidden in made-up results it found 3% in 60 days 86% of the time, 2% only 28% and 1% 3%.
+  With nothing hidden it was fooled 0 times in 500. So a large effect is ruled out and a small one is not.
+- **Checked.** A second agent wrote its own code for the forecasts, the months and the t: all figures are identical. No single month,
+  person or share decides the answer.
+- **Sold shares, all of them and with no model, then did 0.76% better than their lookalikes (t 1.99).** Not a finding: it was not a
+  judged try, most of it is 2020, and with extreme shares cut at 50% it falls to t 1.27.
+- **Left out by mistake:** 7 W. P. Carey cases, compared with another company that once had its symbol. Found before the score.
+- The locked years stay closed. Charts and tables: SearchForAlpha, `/lab/study/learning-from-congress`.
+
 ## Rules approved
 
 1. **One row** is one share disclosed by one person on one filing day, purchases and sales apart.
