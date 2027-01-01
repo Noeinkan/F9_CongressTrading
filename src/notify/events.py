@@ -144,8 +144,11 @@ def _date_text(value: object) -> str:
 
 
 def display_name(name: object) -> str:
-    """Stored member name without the "Hon." the House forms prepend."""
-    return _LEADING_TITLE.sub("", _text(name))
+    """Stored member name without the "Hon." the House forms prepend.
+
+    Some forms print the title in the middle: "Lucia Kay Ms McBath".
+    """
+    return re.sub(r" (?:Mr|Mrs|Ms)\.? ", " ", _LEADING_TITLE.sub("", _text(name)))
 
 
 def member_label(row: pd.Series) -> str:

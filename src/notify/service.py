@@ -294,6 +294,25 @@ def _record_sent_clusters(conn: sqlite3.Connection, events: list[Event]) -> None
 # --------------------------------------------------------------------------- #
 # Weekly digest
 # --------------------------------------------------------------------------- #
+def _week_summary(week: pd.DataFrame, settings: NotifySettings) -> tuple[str, str]:
+    """``(html, note for the log)``. A failure costs the section, never the digest."""
+    if settings.digest_summary not in ("ai", "plain"):
+        return "", ""
+    try:
+        from ..signals.brief import brief_for
+        from ..signals.summary import build_summary
+
+        summary = build_summary(
+            brief_for(week, settings, window_days=DIGEST_WINDOW_DAYS),
+            DashboardLinks(settings.dashboard_url),
+            use_ai=settings.digest_summary == "ai",
+        )
+    except Exception as exc:  # noqa: BLE001 - the digest matters more than its opening
+        logger.exception("Weekly summary failed")
+        return "", f"summary left out ({type(exc).__name__})"
+    return summary.html, "summary by AI" if summary.by_ai else f"fixed summary ({summary.reason})"
+
+
 def run_weekly_digest(
     *,
     dry_run: bool = False,
@@ -373,8 +392,9 @@ def run_weekly_digest(
             )
         if settings.follow_only:
             stats = replace(stats, notes=(*stats.notes, following_note(conn, settings)))
+        summary_html, summary_note = _week_summary(frame, settings)
         text = render_digest(
-            stats,
+            replace(stats, summary_html=summary_html),
             stale_threshold_days=settings.stale_ingest_days,
             links=DashboardLinks(settings.dashboard_url),
         )
@@ -390,7 +410,7 @@ def run_weekly_digest(
             notify_state.record_digest_sent(conn, today_iso)
         return RunOutcome(
             status=_sent_status(result),
-            message=f"weekly digest - {result.summary}",
+            message=f"weekly digest - {result.summary}" + (f"; {summary_note}" if summary_note else ""),
             send=result,
         )
     finally:

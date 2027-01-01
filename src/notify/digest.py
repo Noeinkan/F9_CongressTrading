@@ -58,6 +58,7 @@ class DigestStats:
     stale_days: int | None = None
     window_days: int = 7
     notes: tuple[str, ...] = field(default_factory=tuple)
+    summary_html: str = ""  # the "In short" section, ready and escaped (src/signals/summary.py)
 
 
 def _group_size(frame: pd.DataFrame, key: str) -> pd.Series:
@@ -208,6 +209,8 @@ def render_digest(
                 f"{plural(stats.tickers, 'ticker')}"
             )
         )
+        if stats.summary_html:
+            lines += ["", stats.summary_html]
         lines.append("")
         lines.append(
             escape(

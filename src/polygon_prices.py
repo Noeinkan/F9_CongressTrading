@@ -373,6 +373,20 @@ def _distinct_trade_ticker_rows(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     ).fetchall()
 
 
+#: The S&P 500 fund every "against the market" figure needs.
+BENCHMARK = "SPY"
+_BENCHMARK_FROM = "2023-01-01"
+
+
+def _with_benchmark(rows: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """``rows`` plus SPY, which used to be refreshed only while some member had traded it."""
+    if not rows or any(r["ticker"] == BENCHMARK for r in rows):
+        return list(rows)
+    # The refresh always goes on to its own day, so the start is the only date that matters.
+    spy = {"ticker": BENCHMARK, "mn": _BENCHMARK_FROM, "mx": _BENCHMARK_FROM, "asset_name_raw": "SPDR S&P 500 ETF Trust"}
+    return [*rows, spy]
+
+
 def _warm_one_ticker(
     row: sqlite3.Row,
     *,
@@ -442,7 +456,9 @@ def _warm_source_price_cache_for_db(
     key = api_key or os.getenv("POLYGON_API_KEY", "").strip()
     if source == "polygon" and not key and not cache_only:
         raise RuntimeError("POLYGON_API_KEY mancante")
-    rows = _distinct_trade_ticker_rows(conn)
+    rows: Sequence[Mapping[str, Any]] = _distinct_trade_ticker_rows(conn)  # type: ignore[assignment]
+    if source == "yahoo":
+        rows = _with_benchmark(rows)
     total = len(rows)
     label = source.upper()[:3]
     n = 0

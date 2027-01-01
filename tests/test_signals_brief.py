@@ -114,6 +114,20 @@ def test_doubtful_rows_are_left_out_and_counted(over, why):
     assert [s["ticker"] for s in brief["shares"]] == ["GOOD"]
 
 
+@pytest.mark.parametrize(
+    ("raw", "name"),
+    [
+        ("NVIDIA Corporation - Common Stock (NVDA) [ST]", "NVIDIA Corporation"),
+        ("Anthropic, PBC - Class A Common Stock (ANT) [ST]", "Anthropic, PBC"),
+        ("Eaton Corporation, PLC Ordinary Shares (ETN) [ST]", "Eaton Corporation, PLC"),
+        ("Applied Materials Inc", "Applied Materials Inc"),
+        ("", ""),
+    ],
+)
+def test_company_names_lose_the_form_codes(raw, name):
+    assert features.company_name(raw) == name
+
+
 def test_only_the_rows_of_the_week_are_reported():
     brief = _brief([_row(1)], _history())
     assert (brief["rows"], brief["used"], brief["totals"]["trades"]) == (1, 1, 1)

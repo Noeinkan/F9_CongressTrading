@@ -305,3 +305,11 @@ def test_recent_filings_drops_old_rows_and_keeps_undated_ones():
     kept = recent_filings(frame, max_age_days=30, today="2026-09-12 04:17")
     assert kept["doc_id"].tolist() == ["fresh", "edge", "undated"]
     assert len(recent_filings(frame, max_age_days=0, today="2026-09-12")) == 4
+
+
+def test_display_name_drops_titles_wherever_the_form_prints_them():
+    from src.notify.events import display_name
+
+    assert display_name("Hon. Lucia Kay Ms McBath") == "Lucia Kay McBath"
+    assert display_name("Msgr Ms. Smith") == "Msgr Smith"
+    assert display_name("Thomas Massie") == "Thomas Massie"

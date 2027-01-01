@@ -12,6 +12,7 @@ writes the summary would retell them as true.
 from __future__ import annotations
 
 import bisect
+import re
 from collections import Counter
 from datetime import date
 from itertools import pairwise
@@ -193,6 +194,14 @@ def people(
     return sorted(out, key=lambda p: (not p["unusual"], -p["floor_usd"], p["member"]))
 
 
+def company_name(raw: str) -> str:
+    """"NVIDIA Corporation - Common Stock (NVDA) [ST]" as a person would write it."""
+    name = re.sub(r"\s*\[[A-Z]{2}\]\s*$", "", raw.strip())
+    name = re.sub(r"\s*\([A-Z][A-Z.\-]{0,6}\)\s*$", "", name)
+    name = re.sub(r"\s+-?\s*(?:Class [A-Z] )?(?:Common (?:Stock|Shares?)|Ordinary Shares?|CMN)\b.*$", "", name, flags=re.IGNORECASE)
+    return name.strip(" -,")
+
+
 def _known(sectors: pd.Series) -> list[str]:
     return [s for s in sectors.astype(str).str.strip() if s and s.lower() not in {"unknown", "n/a", "none"}]
 
@@ -248,7 +257,7 @@ def shares(rows: pd.DataFrame, bars: Bars, as_of: date) -> list[dict[str, Any]]:
         traded, filed = part["transaction_date"].min().date(), part["filing_date"].min().date()
         out.append({
             "ticker": str(ticker),
-            "issuer": next(iter(_unique(part["issuer_name"])), ""),
+            "issuer": company_name(next(iter(_unique(part["issuer_name"])), "")),
             "sector": next(iter(_known(part["sector"])), ""),
             "people": int(part["member"].nunique()),
             "buyers": [member_label(r) for _, r in buys.drop_duplicates("member").iterrows()],

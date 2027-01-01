@@ -241,6 +241,14 @@ def build_parser() -> argparse.ArgumentParser:
     brief_p.add_argument("--days", type=int, default=7, help="How many days back (by the day the rows were loaded).")
     brief_p.add_argument("--json", action="store_true", help="The same facts as JSON, for the summary writer.")
 
+    report_p = sub.add_parser(
+        "signals-report",
+        help="Print the digest's 'In short' section as it would be sent. Sends and stores nothing",
+    )
+    report_p.add_argument("--days", type=int, default=7, help="How many days back (by the day the rows were loaded).")
+    report_p.add_argument("--no-ai", action="store_true", help="The fixed text, without asking Gemini.")
+    report_p.add_argument("--facts", action="store_true", help="Also print the numbered facts given to Gemini.")
+
     rr = sub.add_parser(
         "re-resolve-tickers",
         help="Ricalcola ticker/issuer su tutte le transazioni SQLite (no re-parse PDF; usa testo disclosure + cache/API)",
@@ -702,6 +710,18 @@ def main() -> None:
 
         brief = load_brief(window_days=args.days)
         print(json.dumps(brief, ensure_ascii=False, indent=1) if args.json else render_text(brief))
+    elif args.command == "signals-report":
+        from .notify.links import DashboardLinks
+        from .notify.settings import load_settings
+        from .signals.brief import load_brief
+        from .signals.summary import build_summary, facts
+
+        brief = load_brief(window_days=args.days)
+        if args.facts:
+            print("\n".join(f"{k}: {v}" for k, v in facts(brief).items()), end="\n\n")
+        summary = build_summary(brief, DashboardLinks(load_settings().dashboard_url), use_ai=not args.no_ai)
+        print(summary.html or "Nothing to say.")
+        print(f"signals-report: {'written by AI' if summary.by_ai else f'fixed text - {summary.reason}'}")
     elif args.command in {
         "notify-events",
         "notify-digest",

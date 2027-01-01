@@ -106,6 +106,9 @@ class NotifySettings:
     follow_top_n: int = 10
     follow_max_trade_age_days: int = 90
 
+    # "In short" at the top of the digest: "ai", "plain" (fixed text) or "off".
+    digest_summary: str = "off"
+
     @property
     def configured(self) -> bool:
         """True when a message could actually be delivered."""
@@ -149,4 +152,5 @@ def load_settings() -> NotifySettings:
         follow_names=_env_names("CONGRESS_NOTIFY_FOLLOW"),
         follow_top_n=_env_int("CONGRESS_NOTIFY_FOLLOW_TOP", 10),
         follow_max_trade_age_days=_env_int("CONGRESS_NOTIFY_FOLLOW_MAX_TRADE_AGE_DAYS", 90),
+        digest_summary=(os.getenv("CONGRESS_NOTIFY_DIGEST_SUMMARY") or "off").strip().lower(),
     )

@@ -18,8 +18,9 @@ from ..api._after_disclosure import BENCHMARK
 from ..api._behaviour_backtest import Bars, load_closes_bulk
 from ..api._behaviour_baseline import BehaviourThresholds, prepare_trades, score_trades
 from ..api._behaviour_timing import UNUSUAL, shared_timing_clusters
-from ..notify.events import display_name
+from ..notify.events import display_name, recent_filings
 from ..notify.format import plural
+from ..notify.settings import NotifySettings, load_settings
 from . import features
 
 VERSION = 1
@@ -63,14 +64,14 @@ def _together(clusters: pd.DataFrame, recent: pd.DataFrame, max_trade_age_days: 
     for c in hits.to_dict("records"):
         if (c["ticker"], c["direction"]) not in seen:
             continue
-        verb = "bought" if c["direction"] == "buy" else "sold"
+        verb, usual = "bought" if c["direction"] == "buy" else "sold", float(c["expected_members"])
         out.append({
             "ticker": str(c["ticker"]),
             "direction": str(c["direction"]),
             "people": int(c["members"]),
             "names": [display_name(n) for n in str(c["member_names"]).split(", ")],
-            "text": f"{c['members']} people {verb} it between {c['date_from']:%d %b} and {c['date_to']:%d %b %Y}, "
-                    f"against about {c['expected_members']:.1f} normally",
+            "text": f"{c['members']} people {verb} it between {c['date_from']:%d %b} and {c['date_to']:%d %b}, "
+                    + ("when normally fewer than one does" if usual < 1 else f"when normally about {usual:.0f} would"),
         })
     return out[:TOP_TOGETHER]
 
@@ -124,13 +125,25 @@ def build_brief(
     return brief
 
 
+def brief_for(week: pd.DataFrame, settings: NotifySettings, *, window_days: int = WINDOW_DAYS) -> dict[str, Any]:
+    """The brief of these rows, with the alerts' own limits and the whole history behind it."""
+    from ..api.repository import load_transactions
+
+    return build_brief(
+        load_transactions()[0],
+        week,
+        thresholds=BehaviourThresholds.from_env(),
+        late_after_days=settings.late_filing_days,
+        # The alerts' own limit for a trade too old to be news.
+        max_trade_age_days=settings.follow_max_trade_age_days,
+        window_days=window_days,
+    )
+
+
 def load_brief(*, window_days: int = WINDOW_DAYS) -> dict[str, Any]:
     """The brief of the last ``window_days`` from the live database. Writes nothing."""
-    from ..api.repository import load_transactions
     from ..db import get_connection, init_db
-    from ..notify.events import recent_filings
     from ..notify.query import transactions_ingested_since
-    from ..notify.settings import load_settings
 
     settings = load_settings()
     conn = get_connection()
@@ -139,16 +152,7 @@ def load_brief(*, window_days: int = WINDOW_DAYS) -> dict[str, Any]:
         week = recent_filings(transactions_ingested_since(conn, window_days), max_age_days=settings.max_filing_age_days)
     finally:
         conn.close()
-    frame, _ = load_transactions()
-    return build_brief(
-        frame,
-        week,
-        thresholds=BehaviourThresholds.from_env(),
-        late_after_days=settings.late_filing_days,
-        # The alerts' own limit for a trade too old to be news.
-        max_trade_age_days=settings.follow_max_trade_age_days,
-        window_days=window_days,
-    )
+    return brief_for(week, settings, window_days=window_days)
 
 
 def _move(share: dict[str, Any]) -> str:

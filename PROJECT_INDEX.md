@@ -84,6 +84,8 @@ For the weekly digest ([ROADMAP.md](ROADMAP.md) section 6). Facts only: no score
 |------|----------------|
 | `features.py` | Pure facts from prepared rows: doubtful rows left out with a reason, people and their broken habits, shares and price moves, sectors |
 | `brief.py` | `signals-brief`: takes the digest's own week, builds the short list (`build_brief`), prints it as text or JSON |
+| `summary.py` | `signals-report` and the digest's "In short" section: numbered facts, fixed text, links |
+| `writer.py` | Gemini client, prompt and the check of every sentence against the facts it cites |
 
 ## `src/api/` — FastAPI service
 
