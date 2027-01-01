@@ -46,7 +46,7 @@ def printed_ticker(asset: str) -> str:
 
 def count_printed(text: str) -> int:
     """How many trades the filing prints, counted from their "FILING STATUS" lines and not from the trades."""
-    return sum(bool(_STATUS.match(line.strip())) for line in text.splitlines())
+    return sum(bool(_STATUS.match(line.replace("\x00", " ").strip())) for line in text.splitlines())
 
 
 def trades_in_pages(pages: list[str]) -> list[dict[str, Any]]:

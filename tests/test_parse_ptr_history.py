@@ -43,3 +43,7 @@ def test_symbol_in_brackets():
     assert printed_ticker("Dow Chemical Company (The) (DoW)") == "DOW"
     assert printed_ticker("Berkshire Hathaway (BRK.b)") == "BRK.B"
     assert printed_ticker("Campbell Court-Nob Hill - Real Estate") == ""
+
+
+def test_the_newer_filings_print_half_labels_and_are_counted_too():
+    assert count_printed("F\x00\x00 S\x00\x00: New\nS\x00 O\x00: LIVTR\nF\x00 S\x00: Amended") == 2

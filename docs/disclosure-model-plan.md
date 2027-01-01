@@ -59,6 +59,8 @@ Approved before anything was scored. Nothing below changes from here on. The for
 - **A month** is the month of filing. A month with no chosen case is left out and counted.
 - **t**: Newey-West over 2 months, never linking 2020 to 2024. The bar is the larger of 3 and what the best of the four tries reaches 1
   time in 20 when results are shuffled among the shares of the same month and the models taught again.
+- **A share with under 126 sessions of history** has no beta to match, so it is neither taught nor chosen. It is counted.
+- **The person's record** counts their cases on the same side only, since purchases and sales have a model each.
 - **Fake data** uses the real cases and inputs with made-up results: no gain, then a planted one of known size.
 
 A limit to state with any result: 2023 is not untouched. Earlier studies here already looked at results from May 2023.
@@ -113,4 +115,9 @@ source is public.
 - **A symbol can belong to another company today**, so Yahoo's company name is compared with the name in the filing. B, RBC and CCC,
   among others, count as no price for this reason.
 - Filings after about 30 Oct 2020 have no 60-day result before the locked years, so they teach nothing.
-- The cases of 2024-2026 are still to be prepared with the same reader and cleaning.
+
+**The newer years**, same reader and cleaning, in `/opt/congress-history/later`: 2,766 electronic filings of 2021-2026, 31,172 trades.
+Two other counts of the printed lines give 31,172 as well. They leave 19,936 cases, 18,993 with a price (95%).
+
+Results exist for 15,164 cases of 2014-2020 and 9,412 of 2024-2026. Lookalikes' prices end on 30 Nov 2026, so filings after the end
+of September 2026 are too recent. Steps and code: `scripts/disclosure_model_run.py`, `src/disclosure_model.py`.

@@ -1,16 +1,19 @@
 """Clean the research archive and find the prices of its shares (docs/disclosure-model-plan.md).
 
     python scripts/house_history_cases.py /opt/congress-history
+    python scripts/house_history_cases.py /opt/congress-history/later --prices 2020-12-01 2026-12-30 --past /opt/congress-history/sp500-data
 
 Reads trades.csv (scripts/house_history_archive.py) and sp500-data/prices.parquet, writes
   cases.csv        one row per case, with where its price comes from
   funnel.json      how many rows each cleaning step removed, and the price coverage per year
   prices/<S>.json  Yahoo's daily closes, adjusted, up to the last day before the locked years
-No return is computed here. Prices stop at 31 Dec 2020: 2021 to 11 Dec 2023 stays closed until the one
-final confirmation, so those years are not even on disk. Can be stopped and started again.
+No return is computed here. The first archive's prices stop at 31 Dec 2020. The later one holds 2021 to 2023 too, because
+what was disclosed then, and how calm a share was, was known by 2024; src/disclosure_model.py works out no result for cases of
+those years. Can be stopped and started again.
 """
 from __future__ import annotations
 
+import argparse
 import bisect
 import json
 import re
@@ -68,7 +71,7 @@ def same_company(printed: str, known: str) -> bool:
     return bool(a & b) or (len(joined_a) == 5 and joined_a == joined_b)
 
 
-def yahoo(folder: Path, symbol: str) -> dict:
+def yahoo(folder: Path, symbol: str, first: str, last: str) -> dict:
     """{name, kind, days, closes}; empty days when Yahoo does not know it. A refusal is not saved."""
     path = folder / f"{symbol.replace('/', '-')}.json"
     if path.exists():
@@ -78,7 +81,7 @@ def yahoo(folder: Path, symbol: str) -> dict:
         time.sleep(wait)
         try:
             r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol.replace('.', '-').replace('/', '-')}",
-                             params={"period1": stamp(FIRST), "period2": stamp(LAST) + 86399, "interval": "1d"},
+                             params={"period1": stamp(first), "period2": stamp(last) + 86399, "interval": "1d"},
                              headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
         except requests.RequestException:
             continue
@@ -104,18 +107,23 @@ def trades_near(days: list[str], filed: str) -> bool:
 
 
 def main() -> int:
-    root, began = Path(sys.argv[1]), time.time()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--prices", nargs=2, default=(FIRST, LAST), metavar=("FIRST", "LAST"))
+    parser.add_argument("--past", type=Path, help="folder of the past S&P 500 members' file, ROOT/sp500-data unless told")
+    args = parser.parse_args()
+    root, (first, last), began = args.root, args.prices, time.time()
     cases, funnel = clean(pd.read_csv(root / "trades.csv", dtype=str))
     (root / "prices").mkdir(exist_ok=True)
     symbols = sorted(set(cases["symbol"]) | {RENAMED[s] for s in set(cases["symbol"]) & set(RENAMED)} | {"SPY"})
     print(f"{len(cases)} cases, {len(symbols)} symbols", flush=True)
     with ThreadPoolExecutor(6) as pool:
-        got = dict(zip(symbols, pool.map(lambda s: yahoo(root / "prices", s), symbols), strict=True))
+        got = dict(zip(symbols, pool.map(lambda s: yahoo(root / "prices", s, first, last), symbols), strict=True))
     refused = [s for s in symbols if got[s].get("refused")]
     print(f"Yahoo answered, {len(refused)} refused, {time.time() - began:.0f} s", flush=True)
 
-    past = pd.read_parquet(root / "sp500-data" / "prices.parquet", columns=["date", "ticker"],
-                           filters=[("date", ">=", pd.Timestamp("2014-01-01")), ("date", "<=", pd.Timestamp(LAST))])
+    past = pd.read_parquet((args.past or root / "sp500-data") / "prices.parquet", columns=["date", "ticker"],
+                           filters=[("date", ">=", pd.Timestamp(first)), ("date", "<=", pd.Timestamp(last))])
     past_days = {t: sorted(d.dt.strftime("%Y-%m-%d")) for t, d in past.groupby("ticker")["date"]}
     by_symbol: dict[str, list[str]] = {}
     for name in past_days:
