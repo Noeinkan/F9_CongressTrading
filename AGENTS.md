@@ -73,6 +73,7 @@ All CLI: **`python -m src.main <command>`** from repo root.
 | `export-review-csv` | Review queue CSV |
 | `export-behaviour-patterns` | Unusual trades, busy spells and shared-timing clusters vs each politician's 12-month history → `data/behaviour_*.csv` (PATTERNS_ROADMAP.md §3) |
 | `export-recent-trades` | Trades filed in the last 60 days → `data/db/recent_trades.json`, the file SearchForAlpha's digest reads (`recent_trades_export.py`) |
+| `signals-brief` | The week's facts for the weekly digest: who filed, what is unusual for them, shares and price moves, sectors. Prints only; `--days N`, `--json` (`signals/`) |
 | `export-after-disclosure` | How many politicians stand out after disclosure, and how many would by luck → `data/db/after_disclosure_everyone.json`, read by the Members card (`after_disclosure_export.py`); keeps the old file if nothing can be judged |
 
 | `re-resolve-tickers` | Re-resolve ticker/issuer on all SQLite transactions without re-parsing PDFs; uses disclosure text + cache/API (`--clear-asset-cache`) |
@@ -187,6 +188,7 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 | `house_coverage.py` | House coverage tracking |
 
 | `notify/` | Telegram alerting (see its own table below) |
+| `signals/` | The week's facts, no score and no direction: `features.py` (pure; doubtful rows left out and counted), `brief.py` (`build_brief`, `load_brief`, `render_text`). Habits come from `_behaviour_baseline.py`, never a second rule |
 
 
 

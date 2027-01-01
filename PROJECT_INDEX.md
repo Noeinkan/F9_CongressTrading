@@ -76,6 +76,15 @@ the dashboard describe a trade identically.
 | `digest.py` | Weekly stats + pipeline staleness (pure) |
 | `service.py` | Orchestration; advances the mark only after delivery succeeds |
 
+## `src/signals/` — the week's facts
+
+For the weekly digest ([ROADMAP.md](ROADMAP.md) section 6). Facts only: no score, no direction, no forecast.
+
+| File | Responsibility |
+|------|----------------|
+| `features.py` | Pure facts from prepared rows: doubtful rows left out with a reason, people and their broken habits, shares and price moves, sectors |
+| `brief.py` | `signals-brief`: takes the digest's own week, builds the short list (`build_brief`), prints it as text or JSON |
+
 ## `src/api/` — FastAPI service
 
 | File | Responsibility |

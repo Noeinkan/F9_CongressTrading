@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 import sys
@@ -232,6 +233,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write data/db/recent_trades.json, the recently filed trades SearchForAlpha's digest reads",
     )
     export_recent.add_argument("--out", type=Path, default=None)
+
+    brief_p = sub.add_parser(
+        "signals-brief",
+        help="Print the week's facts: who filed, what is unusual for them, sectors, price moves. Sends and stores nothing",
+    )
+    brief_p.add_argument("--days", type=int, default=7, help="How many days back (by the day the rows were loaded).")
+    brief_p.add_argument("--json", action="store_true", help="The same facts as JSON, for the summary writer.")
 
     rr = sub.add_parser(
         "re-resolve-tickers",
@@ -689,6 +697,11 @@ def main() -> None:
             f"matched={stats['matched']:,} updated={stats['updated']:,} "
             f"unmatched={stats['unmatched']:,} skipped={stats['skipped']:,}."
         )
+    elif args.command == "signals-brief":
+        from .signals.brief import load_brief, render_text
+
+        brief = load_brief(window_days=args.days)
+        print(json.dumps(brief, ensure_ascii=False, indent=1) if args.json else render_text(brief))
     elif args.command in {
         "notify-events",
         "notify-digest",

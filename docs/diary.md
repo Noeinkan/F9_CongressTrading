@@ -219,3 +219,9 @@ found a gain of 3% in 60 days 86% of the time, but one of 2% only 28%. A second 
 Johnson Controls showed Tyco's: 55 results had the wrong company. Comparing names is not enough, because the merged company often keeps
 the name. **So:** have the data checked by someone else before looking at a result, and compare two price sources.
 Rules and tables in [disclosure-model-plan.md](disclosure-model-plan.md).
+
+### 1 Jan 2027: one filing can list seven years of trades
+On 22 Dec 2026 Lucy McBath filed 2,881 trades at once, 2,728 of them over 90 days old and the oldest from 2019. We had none of hers before.
+In the first draft of the weekly facts that filing filled the list of shares, with Nvidia "up 3,256% since the trade", and made
+groups of 2025 look like news. **So:** a trade over 90 days old when filed is told about the person, never about the share or its
+sector. It is the limit the nightly alerts already had. Made-up test rows did not show it, a copy of the live database did.

@@ -65,8 +65,8 @@ Reduced on 2026-12-30: the December studies found no edge in copying Congress, s
 short AI-written summary inside the weekly Telegram digest, and one experiment on whether a model can learn from disclosures.
 The first plan, for the parts still valid: [SIGNALS_AGENT_PLAN.md](SIGNALS_AGENT_PLAN.md).
 
-- [ ] 6.1 Facts for the summary (`src/signals/features.py`) with tests: who filed, sectors, what is unusual for that person, price move since; doubtful rows left out <!-- size: M -->
-- [ ] 6.2 The week's facts as one short list (`signals-brief` CLI), with no score and no direction <!-- size: S -->
+- [x] 6.1 Facts for the summary (`src/signals/features.py`) with tests: who filed, sectors, what is unusual for that person, price move since; doubtful rows left out <!-- size: M -->
+- [x] 6.2 The week's facts as one short list (`signals-brief` CLI), with no score and no direction <!-- size: S -->
 - [ ] 6.3 SPY always in the nightly price refresh; today it is there only because some members traded it <!-- size: S -->
 - [x] 6.4 Experiment: can a model learn from disclosures? No, 0 of 4 tries on 1 Jan 2027: [docs/disclosure-model-plan.md](docs/disclosure-model-plan.md) <!-- size: L -->
 - [ ] 6.5 AI writer: settings, client, prompt, validator (`src/agent/`) <!-- size: M -->
