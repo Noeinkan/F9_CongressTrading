@@ -123,7 +123,7 @@ def _apply_parsed_row_to_transaction(conn, transaction_id: int, parsed_row: dict
         document_hash,
         source_page,
         parsed_row.get("transaction_date"),
-        asset,
+        normalize_whitespace(parsed_row.get("asset_first_line") or "") or asset,
         parsed_row.get("transaction_type"),
         amount_range,
         parsed_row.get("owner_type"),

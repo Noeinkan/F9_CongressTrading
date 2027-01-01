@@ -169,6 +169,11 @@ Windows bootstrap: `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 <sa
 
 | `download_house_fd.py` | Bulk download from House Clerk |
 
+| `house_ptr_names.py` | Gives stored House trades the whole printed name and its ticker (`scripts/complete_house_names.py`) |
+| `printed_ticker.py` | What the filing itself says about the ticker: renamed symbols, preferred shares, classes that have none |
+| `broker_names.py` | Undoes broker spellings and scanning slips in a company name |
+| `known_securities.py` | Hand-checked list: renamed companies, funds, listed preferred shares |
+| `scan_unlisted.py` | Scanned assets that never have a ticker: bonds, notes, options, cash, private funds |
 | `ticker_lookup.py` | Ticker/CUSIP resolution |
 
 | `issuer_enrichment.py` | Issuer metadata enrichment (stores a sector guessed from the name) |

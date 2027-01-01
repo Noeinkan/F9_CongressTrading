@@ -4,7 +4,7 @@ import os
 import re
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Sequence
 
 import requests
@@ -22,6 +22,15 @@ from .config import (
 )
 from .db import get_asset_resolution, upsert_asset_resolution
 from .issuer_enrichment import enrich_issuer_metadata
+from .known_securities import listed_preferred
+from .printed_ticker import (
+    current_ticker,
+    is_government_debt,
+    is_unlisted_class,
+    is_unnamed_preferred,
+    preferred_ticker,
+    ticker_after_dash,
+)
 from .sec_company_tickers import match_sec_company_ticker
 from .utils import is_structured_product, normalize_key, normalize_whitespace
 
@@ -417,10 +426,16 @@ def _strip_trailing_disclosure_ticker(asset: str, ticker: str) -> str:
 
 def _try_disclosure_parenthetical_match(asset_norm: str) -> AssetMatch | None:
     cleaned = _strip_senate_and_owner_prefix(asset_norm)
-    ticker = _extract_ticker_from_parentheses(cleaned)
+    ticker = (
+        preferred_ticker(cleaned)
+        or _extract_ticker_from_parentheses(cleaned)
+        or ticker_after_dash(cleaned)
+        or listed_preferred(cleaned)
+    )
     if not ticker:
         return None
     display_name = _strip_trailing_disclosure_ticker(cleaned, ticker)
+    ticker = current_ticker(ticker)
     return AssetMatch(
         asset_name_normalized=display_name,
         issuer_name=display_name,
@@ -505,6 +520,19 @@ def _structured_product_match(asset: str) -> AssetMatch:
         match_source="structured_product",
         resolution_status="exact_match",
     )
+
+
+def _settled_without_ticker(asset: str) -> AssetMatch:
+    return replace(_structured_product_match(asset), match_source="unlisted_class")
+
+
+def _no_ticker_match(asset: str) -> AssetMatch | None:
+    """Settled without a ticker: a structured note, or a class of asset that is not listed."""
+    if is_structured_product(asset):
+        return _structured_product_match(asset)
+    if is_unlisted_class(asset) and (is_government_debt(asset) or not _try_disclosure_parenthetical_match(asset)):
+        return _settled_without_ticker(asset)
+    return None
 
 
 def _parse_retry_after(response: Response | None, default_seconds: float) -> float:
@@ -886,9 +914,10 @@ def _finalize_resolution_from_match(
     matched: AssetMatch,
     *,
     issuer_enrich_hint: str | None = None,
+    asset_type: str | None = None,
     commit: bool = True,
 ) -> dict[str, Any]:
-    asset_type = infer_asset_type(matched.asset_name_normalized, matched.ticker)
+    asset_type = asset_type or infer_asset_type(matched.asset_name_normalized, matched.ticker)
     enrich_src = issuer_enrich_hint if issuer_enrich_hint is not None else (matched.issuer_name or asset_norm)
     issuer_metadata = enrich_issuer_metadata(
         enrich_src,
@@ -943,6 +972,9 @@ def bulk_resolve_unique_assets_for_reconcile(
     need_openfigi_batch: list[str] = []
 
     for an in ordered:
+        if none := _no_ticker_match(an):  # as in resolve_asset: ahead of the cache and of "(GS)"
+            out[an] = _finalize_resolution_from_match(conn, an, none, commit=commit)
+            continue
         if cached := get_asset_resolution(conn, an):
             if _asset_resolution_cache_blocks_retry(cached):
                 out[an] = _resolution_dict_from_cached_row(an, cached)
@@ -956,7 +988,7 @@ def bulk_resolve_unique_assets_for_reconcile(
         if bare := _try_bare_ticker_token_match(an):
             out[an] = _finalize_resolution_from_match(conn, an, bare, issuer_enrich_hint=an, commit=commit)
             continue
-        if _is_generic_equity_name(an):
+        if _is_generic_equity_name(an) or is_unnamed_preferred(an):
             out[an] = _finalize_resolution_from_match(
                 conn, an, _manual_review_match(an, "generic_asset_name"), commit=commit
             )
@@ -1021,12 +1053,10 @@ def resolve_asset(conn, asset: str, *, commit: bool = True) -> dict[str, Any]:
             "review_status": empty_match.resolution_status,
         }
 
-    if is_structured_product(asset_norm):
+    if none_match := _no_ticker_match(asset_norm):
         # Before every ticker path, the disclosure's own "(GS)" included: the
         # note's return follows an index, not the issuing bank's shares.
-        return _finalize_resolution_from_match(
-            conn, asset_norm, _structured_product_match(asset_norm), commit=commit
-        )
+        return _finalize_resolution_from_match(conn, asset_norm, none_match, commit=commit)
 
     if paren_match := _try_disclosure_parenthetical_match(asset_norm):
         return _finalize_resolution_from_match(
@@ -1043,7 +1073,7 @@ def resolve_asset(conn, asset: str, *, commit: bool = True) -> dict[str, Any]:
             conn, asset_norm, bare_match, issuer_enrich_hint=asset_norm, commit=commit
         )
 
-    if _is_generic_equity_name(asset_norm):
+    if _is_generic_equity_name(asset_norm) or is_unnamed_preferred(asset_norm):
         return _finalize_resolution_from_match(
             conn, asset_norm, _manual_review_match(asset_norm, "generic_asset_name"), commit=commit
         )

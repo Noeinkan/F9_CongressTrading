@@ -45,6 +45,11 @@ For CLI commands, data model, and conventions see **AGENTS.md**.
 | `download_house_fd.py` | Bulk download from House Clerk |
 | `download_oge.py` | Conservative OGE PDF downloader (1 req/sec) |
 | `house_coverage.py` | House coverage tracking |
+| `house_ptr_names.py` | Gives stored House trades the whole printed name and its ticker (`scripts/complete_house_names.py`) |
+| `printed_ticker.py` | What the filing itself says about the ticker: renamed symbols, preferred shares, classes that have none |
+| `broker_names.py` | Undoes broker spellings and scanning slips in a company name |
+| `known_securities.py` | Hand-checked list: renamed companies, funds, listed preferred shares |
+| `scan_unlisted.py` | Scanned assets that never have a ticker: bonds, notes, options, cash, private funds |
 | `ticker_lookup.py` | Ticker/CUSIP resolution (disclosure heuristics + SEC/Polygon/OpenFIGI) |
 | `sec_company_tickers.py` | Cached SEC `company_tickers.json` name→ticker local lookup |
 | `issuer_enrichment.py` | Issuer metadata enrichment (stores a sector guessed from the name) |

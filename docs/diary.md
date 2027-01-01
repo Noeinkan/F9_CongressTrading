@@ -184,6 +184,33 @@ has a price. **A trap found on the way:** some symbols belong to another company
 the company's name must match too. **Still missing:** 2,372 cases without a price, mostly companies that were bought. No return has been
 looked at. Every step in [disclosure-model-plan.md](disclosure-model-plan.md).
 
+### 30 Dec 2026: the ticker was printed in the filing, and the reader threw it away
+Merck stored as the German Merck was not one bad guess. House PDFs alternate two table layouts, and in one of them the reader kept
+only the first line of a name: "Merck & Company, Inc. Common", without "Stock (MRK) [ST]" below it. The ticker was then guessed from
+half a name. It also took first words such as SBA, RTX or KLA for an owner code and dropped them. Measured on all 1,694 text filings:
+8,778 of 21,287 names were cut, 869 trades had a ticker other than the printed one (RTX and KLA were BKV, Corning was OC), 207 had none
+although one is printed. Another 628 are assets with no exchange ticker that had been given one: Treasury bills were CINT, Bitcoin FICNX.
+Each of the 1,076 new tickers was found again in the plain text of its page.
+**Trap:** the printed ticker can be an old one, and prices exist only under the new (SQ is XYZ, MMC is MRSH). But a name search does
+not prove a change of symbol: it gave PURE, another company, for Pure Storage.
+**Scanned filings:** 102 trades on 9 random pages were compared by eye with the page. Owner, name, type, date and amount are all right.
+With none wrong in 102, the true share of errors is probably under 3%. A missing ticker is common there, a wrong one rare (15 found).
+**So:** before improving a guess, check whether the source already prints the answer. The Cisneros study on the corrected tickers has
+the same verdict: purchases −0.56%, +0.06%, +0.94%, −0.39% at 7, 30, 60 and 90 days. This rerun was not checked independently.
+**Done on the live database on 1 Jan 2027,** after a backup: 8,778 names and, with 86 scanned and Senate trades, 900 tickers corrected,
+257 added and 633 removed. No trade was added or lost. Filings read before the new reader is deployed still need
+`scripts/complete_house_names.py --write` once more; it is safe to repeat.
+
+### 1 Jan 2027: most scanned trades without a ticker never had one to find
+6,624 scanned trades had no ticker and filled the Review page. 3,723 of them are bonds, bank notes, options, cash and private funds: nothing
+to find, so they are now settled as such. 1,959 are shares and funds in a broker's spelling ("NVRINCCMN", "AUTODESK INC DEL PV$O.01",
+"UNDE" for Linde) and now have their ticker. 895 stay open because the page does not say enough: "VANGUARD LONG TERM TAX" has two share
+classes, "ALPHABET INC" two symbols. Every recovered name was read by eye, and the symbols listed by hand were checked against Yahoo.
+**Preferred shares** (70 trades) carried the company's ordinary share, which has another price. They now have their own symbol, EFC-PD.
+**Trap:** the SEC list keeps a company's preferred share after the ordinary one is gone (Triton was TRTN-PA), and gives an ADR the symbol
+of its home market (Rio Tinto was RTNTF; the ADR is RIO). **Not done:** options keep no ticker, because a put bought would count as a purchase.
+**So:** an open item can be a question without an answer. Done on the live database after a backup; open reviews went from 8,551 to 2,809.
+
 ### 1 Jan 2027: a model taught on disclosures learns nothing that pays
 Two simple models were taught on the House's disclosures since 2014 and judged on 2018-2020 and 2024-2026. None of four tries passes:
 the best makes +0.39% in 60 days (t 0.84, 3 needed), and the same model without the Congress data makes +0.46%. The test would have

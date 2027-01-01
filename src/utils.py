@@ -90,7 +90,7 @@ def sanitize_transaction_date(
 # these takes the row's ticker away (``repository._prepare_transactions`` and
 # ``ticker_lookup.resolve_asset``), keeping the raw description untouched.
 _STRUCTURED_PRODUCT_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"\bMTNs?\b", re.I),
+    re.compile(r"(?<!\()\bMTNs?\b", re.I),  # medium-term note; "(MTN)" is Vail Resorts
     re.compile(r"\bMedium[\s-]+Term\b", re.I),
     re.compile(r"\bStructured\s+(?:Notes?|Products?|Investments?|Certificates?|CDs?)\b", re.I),
     re.compile(r"\bLinked\s+(?:Notes?|CDs?|Certificates?|Securities)\b", re.I),

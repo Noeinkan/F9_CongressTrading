@@ -21,6 +21,13 @@ version numbers: each section is dated by its last change. Entries before
 ### Fixed
 - **"After disclosure" counted some bonds as shares,** because they are stored under the company's ticker, and "bought" the filings of
   early 2023 weeks late, because our S&P 500 prices start on 27 February 2023. Both are now left out.
+- **Wrong tickers on House trades.** Every other trade kept only the first line of its name, so the ticker printed below it was lost
+  and guessed: Merck & Co. was the German Merck. The whole name is now read, across page breaks too, and the printed ticker is used.
+  Treasury bills, coins and private funds no longer get one. Renamed symbols go to the current one (`src/printed_ticker.py`).
+  `scripts/complete_house_names.py` corrects the trades already stored; without `--write` it only counts.
+- **Scanned trades without a ticker, and preferred shares.** Broker spellings are now recognised, and bonds, bank notes, options, cash and
+  private funds no longer wait on the Review page. Preferred shares have their own symbol (EFC-PD), not the company's ordinary share.
+  `scripts/settle_open_tickers.py` corrects the trades already stored; without `--write` it only counts.
 - **The same bonds are out of the timing score** on Patterns. Its ranking changes, and so does who the Telegram alerts follow by result.
 
 ## 2026-12-29

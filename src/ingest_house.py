@@ -194,7 +194,7 @@ def _process_pdf_batch(
                 sha,
                 source_page,
                 row.get("transaction_date"),
-                asset,
+                normalize_whitespace(row.get("asset_first_line") or "") or asset,
                 row.get("transaction_type"),
                 amount_range,
                 row.get("owner_type"),

@@ -655,6 +655,7 @@ def insert_transaction(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(filing_id, source_hash) DO UPDATE SET
             issuer_id=excluded.issuer_id,
+            asset_name_raw=excluded.asset_name_raw,
             asset_name_normalized=excluded.asset_name_normalized,
             asset_type=excluded.asset_type,
             ticker=excluded.ticker,

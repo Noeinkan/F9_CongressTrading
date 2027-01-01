@@ -169,6 +169,14 @@ def test_symbol_that_contradicts_the_name_is_not_used(conn):
     assert not scan_names.resolve_scanned_name(conn, matcher, "Apple Inc (DT)")["ticker"]
 
 
+def test_symbol_after_a_dash_is_read_only_when_known(conn):
+    matcher = ScannedNameMatcher(conn)
+    read = lambda name: scan_names.resolve_scanned_name(conn, matcher, name)["ticker"]  # noqa: E731
+    assert read("Some Trust Units - MSFT") == "MSFT"
+    assert not read("Some Trust Units - MSFI")  # misread, or a fund we do not know
+    assert not read("CITY REV 5% DUE 2031 - MSFT")  # debt
+
+
 def test_two_companies_with_near_identical_names_give_no_ticker(conn, monkeypatch):
     monkeypatch.setattr(
         scan_names, "load_sec_company_tickers_index",

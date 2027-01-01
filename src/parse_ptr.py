@@ -25,6 +25,11 @@ OWNER_CODE_MAP = {
     "SC": "self",
     "SF": "self",
 }
+# In a one-cell trade the name ends where the filing's own fields start ("F S: New"): their small
+# capitals come out of the PDF as NUL characters.
+_FIELD_LINE_RE = re.compile(r"^[A-Z]\x00|^[A-Z](?:\s+[A-Z])?\s*:")
+_CLASS_CODE_RE = re.compile(r"\[[A-Z0-9]{2}\]\s*$")
+_LAST_AMOUNT_RE = re.compile(r"\s*\$[\d,]+$")
 # Filing 20035402 has 334 pages and 2,881 trades and takes about 22 s: at 20 s it was
 # never read, on any run. Same allowance as the OGE reader.
 PTR_PARSE_TIMEOUT_SECONDS = 180
@@ -44,6 +49,29 @@ def _normalize_asset_name(value: str | None, owner_code: str | None = None) -> s
     if code and asset.upper().startswith(f"{code} "):
         asset = asset[len(code) + 1 :]
     return asset
+
+
+def _whole_asset_name(cell: str, match: re.Match[str]) -> str:
+    """Asset name of a trade printed in one cell, with the lines it wraps onto.
+
+    Those lines usually hold the ticker ("Merck & Company, Inc. Common" / "Stock (MRK) [ST]").
+    Without them it was guessed from half a name, and Merck became the German Merck.
+    """
+    code = match.group("owner_code")
+    # "SBA Communications", "CVS Health": a first word of capitals is not always an owner.
+    parts = [match.group("asset") if code in OWNER_CODE_MAP or not code else f"{code} {match.group('asset')}"]
+    lines = cell.splitlines()
+    first = next((i for i, line in enumerate(lines) if DATE_RE.search(line)), len(lines))
+    amount_continues = _clean_cell(lines[first]).endswith("-") if first < len(lines) else False
+    for line in lines[first + 1 :]:
+        if _FIELD_LINE_RE.match(line):
+            break
+        text = _clean_cell(line)
+        if amount_continues and _LAST_AMOUNT_RE.search(f" {text}"):
+            text = _LAST_AMOUNT_RE.sub("", f" {text}")
+            amount_continues = False
+        parts.append(text)
+    return normalize_whitespace(" ".join(parts))
 
 
 def _extract_owner_type(*cells: str) -> str | None:
@@ -110,9 +138,12 @@ def _parse_table_rows(table: list[list[str | None]], page_number: int) -> list[d
         match = PTR_ROW_RE.search(merged)
         if not match:
             continue
+        first_line = _normalize_asset_name(match.group("asset"), match.group("owner_code"))
         row = {
             "transaction_date": parse_date(match.group("transaction_date")),
-            "asset": _normalize_asset_name(match.group("asset"), match.group("owner_code")),
+            "asset": _whole_asset_name("\n".join(cell for cell in raw_row if cell), match),
+            # Identity of rows stored before the whole name was read: keep hashing this one.
+            "asset_first_line": first_line,
             "ticker": None,
             "transaction_type": match.group("transaction_type"),
             "amount_range": match.group("amount_range"),
@@ -122,6 +153,26 @@ def _parse_table_rows(table: list[list[str | None]], page_number: int) -> list[d
         }
         rows.append(row)
     return rows
+
+
+def _join_name_over_page_break(rows: list[dict[str, str | None]], table: list[list[str | None]]) -> list:
+    """Finish the last trade's name with the first row of the next page; returns the table left to read.
+
+    The rest of the name ("Stock (XOM) [ST]") comes alone there, with no type and no dates.
+    """
+    if not rows or not rows[-1]["transaction_date"] or _CLASS_CODE_RE.search(rows[-1]["asset"] or ""):
+        return table
+    for index, raw_row in enumerate(table):
+        cells = [_clean_cell(cell) for cell in raw_row]
+        if len(cells) < 7 or cells[0].lower() == "id" or not cells[2]:
+            continue
+        if any(cells[3:6]) or None in raw_row[:7] or not _CLASS_CODE_RE.search(cells[2]):
+            return table
+        last = rows[-1]
+        last.setdefault("asset_first_line", last["asset"])
+        last["asset"] = normalize_whitespace(f"{last['asset']} {cells[2]}")
+        return table[:index] + table[index + 1 :]
+    return table
 
 
 def _parse_text_lines(text: str, page_number: int) -> list[dict[str, str | None]]:
@@ -167,6 +218,7 @@ def parse_ptr_pdf(pdf_path: Path) -> tuple[dict[str, str | None], list[dict[str,
                 header.update(_extract_header(text))
             table = page.extract_table()
             if table:
+                table = _join_name_over_page_break(rows, table)
                 table_rows = _parse_table_rows(table, i + 1)
                 if table_rows:
                     rows.extend(table_rows)
